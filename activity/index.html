@@ -347,8 +347,8 @@ function isToday(d){
 }
 function renderToday(rows){
   var host=document.getElementById("today");
-  var td=(rows||[]).filter(function(r){return isToday(r.date);});
-  if(!td.length){host.innerHTML='<div><div class="t-ey">Today so far</div><div class="t-rest">No presses logged yet today</div></div>';return;}
+  var td=(rows||[]).filter(function(r){return isToday(r.date)&&isFinite(r.tablets)&&r.tablets>0;});
+  if(!td.length){host.innerHTML='<div><div class="t-ey">Today so far</div><div class="t-rest">No presses completed yet today</div></div>';return;}
   var tablets=0,pressers={};
   td.forEach(function(r){tablets+=isFinite(r.tablets)?r.tablets:0;pressers[String(r.by||"").trim()||"__un"]=1;});
   host.innerHTML='<div><div class="t-ey">Today so far</div>'
