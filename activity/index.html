@@ -69,18 +69,26 @@
   .col h2{font-size:2.5cqh;color:var(--ink);font-weight:800;display:flex;align-items:baseline;gap:1cqw;margin-bottom:1.2cqh}
   .col h2 .tick{color:var(--orange)}
   .col h2 small{font-size:1.4cqh;color:var(--meta);font-weight:500;letter-spacing:.01em}
+  .leg{margin-left:auto;display:flex;gap:.8cqw}
+  .lg{display:inline-flex;align-items:center;gap:.5cqw;font-size:1.3cqh;font-weight:700;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);padding:.25cqh .9cqw;border-radius:999px}
+  .lg .dot{width:1.1cqh;height:1.1cqh;border-radius:.3cqh;display:inline-block}
+  .lg .dot.zh{background:var(--zh)} .lg .dot.rrx{background:var(--rrx)}
 
   /* ---- Feed (left): name → FORMULATION (hero) → lot·date ---- */
-  .feed{flex:1;min-height:0;display:flex;flex-direction:column;gap:.9cqh;overflow:hidden}
+  .feed{flex:1;min-height:0;display:flex;flex-direction:column;gap:.9cqh;overflow:hidden;padding-top:.6cqh}
   .divider{display:flex;align-items:center;gap:1cqw;color:var(--meta2);font-size:1.3cqh;
     font-weight:700;letter-spacing:.12em;margin:.4cqh 0 .1cqh}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
   .row{flex:1;min-height:0;background:var(--card);border-radius:1.3cqh;
     display:grid;grid-template-columns:.8cqw 6cqh 1fr auto;align-items:center;gap:1.5cqw;
-    padding:1.15cqh 1.7cqw;border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,40,90,.04)}
+    padding:1.15cqh 1.7cqw;border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,40,90,.04);position:relative}
   .row .edge{width:.8cqw;height:100%;border-radius:.6cqh;background:var(--zh)}
   .row.rrx .edge{background:var(--rrx)}
   .row.old{opacity:.62}
+  .row.fresh::after{content:"NEW";position:absolute;top:-.3cqh;left:1.6cqw;z-index:2;
+    font-size:1cqh;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--orange);
+    padding:.15cqh .7cqw;border-radius:.5cqh;box-shadow:0 .2cqh .6cqh -.1cqh rgba(250,102,9,.5)}
   .ava{width:6cqh;height:6cqh;border-radius:50%;background:var(--navy);color:#fff;
     display:grid;place-items:center;font-size:1.9cqh;font-weight:700;flex:none;position:relative;overflow:hidden}
   .ava i{font-style:normal}
@@ -167,7 +175,12 @@
 
   <div class="body">
     <section class="col col-feed">
-      <h2><span class="tick">&#9613;</span>Latest presses <small>name &rarr; what &middot; newest first</small></h2>
+      <h2><span class="tick">&#9613;</span>Latest presses <small>name &rarr; what &middot; newest first</small>
+        <span class="leg">
+          <span class="lg"><span class="dot zh"></span>ZipHealth</span>
+          <span class="lg"><span class="dot rrx"></span>RocketRx</span>
+        </span>
+      </h2>
       <div class="feed" id="feed"></div>
     </section>
 
@@ -246,11 +259,11 @@ function renderFeed(rows,wk){
   var show=rows.slice(0,FEED_ROWS);
   if(!show.length){host.innerHTML='<div class="row"><div class="mid"><div class="what" style="font-size:2cqh;color:var(--meta)">No presses logged yet today.</div></div></div>';return;}
   var dividerShown=false;
-  host.innerHTML=show.map(function(r){
+  host.innerHTML=show.map(function(r,i){
     var b=brandOf(r.form),sc=statusCls(r.status),p=personOf(r),older=!thisWeek(r,wk);
     var pre="";
     if(older&&!dividerShown){pre='<div class="divider">EARLIER</div>';dividerShown=true;}
-    return pre+'<div class="row '+b+(older?' old':'')+'">'
+    return pre+'<div class="row '+b+(i===0?' fresh':'')+(older?' old':'')+'">'
       +'<div class="edge"></div>'
       +avatarHtml(p.avatar,p.name,r.by,'ava')
       +'<div class="mid">'
