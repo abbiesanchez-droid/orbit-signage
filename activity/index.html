@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZipHealth · Compounding Floor — Live Activity</title>
-<meta name="claude:search" content="A 16:9 wall-signage board for a tablet-compounding pharmacy floor, in ZipHealth brand navy and orange. Top: the three production steps (Sheets produced, Powder mixed, Tablets pressed) with live weekly counts and a per-formulation breakdown. Below: a live feed of the latest batches pressed and a weekly totals table. Reads Orbit's ?feed=summary and ?feed=activity, both sourced from Sage + Scott's Tablet Tracker.">
+<title>ZipHealth · Compounding Floor — Powder Pipeline</title>
+<meta name="claude:search" content="A 16:9 wall-signage board for a tablet-compounding pharmacy floor, in ZipHealth brand navy and orange. Three powder-stage lanes (being made, completed, needing to be pressed) with the live lots in each, plus a Today's progress strip showing each tech with their photo and count and an hour-by-hour timeline. Reads one Orbit endpoint (/api/powder-board); Orbit is the system of record for the powder stages, press data is merged from the Tablet Tracker server-side.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -16,135 +16,98 @@
     --ink:#003f82; --meta:#64748b; --meta2:#94a3b8;
     --orange:#fa6609; --orange-ink:#c8500a;
     --zh:#3d80df; --rrx:#d9442f;
-    --rel-bg:#e4f6ec; --rel-ink:#15814a;
-    --make-bg:#eaf1fb; --make-ink:#2a63b8;
-    --press-bg:#fdeadb; --press-ink:#c8500a;
-    --warn-bg:#fdeadb; --warn-ink:#c8500a;
+    --make-ink:#2a63b8; --rel-ink:#15814a;
     --bg:#eceff6; --card:#ffffff; --card-2:#f3f7fc; --line:#dbe2ee; --line-2:#eef2f8;
     --stage:#02162b;
     --sans:"Roboto",system-ui,-apple-system,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:var(--stage);color:var(--ink);font-family:var(--sans);
-    -webkit-font-smoothing:antialiased;overflow:hidden;
-    display:flex;align-items:center;justify-content:center}
+  body{background:var(--stage);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    overflow:hidden;display:flex;align-items:center;justify-content:center}
   .tnum{font-variant-numeric:tabular-nums}
 
   .screen{container-type:size;width:min(100vw,177.78vh);height:min(56.25vw,100vh);
-    background:var(--bg);color:var(--ink);overflow:hidden;
-    display:flex;flex-direction:column;line-height:1.3}
-  .screen h2{letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+    background:var(--bg);color:var(--ink);overflow:hidden;display:flex;flex-direction:column;line-height:1.3}
+  .screen h2{letter-spacing:-.015em;color:var(--ink)}
 
   /* Brand band */
-  .band{flex:none;background:var(--band);color:#fff;position:relative;
-    display:flex;align-items:center;justify-content:flex-start;gap:2cqw;padding:2.4cqh 3cqw}
+  .band{flex:none;background:var(--band);color:#fff;position:relative;display:flex;align-items:center;gap:2cqw;padding:2.4cqh 3cqw}
   .band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.6cqh;background:var(--orange)}
-  .brand{display:flex;flex-direction:column;gap:.7cqh;min-width:0}
-  .brand .logo svg{height:9cqh;width:auto;display:block;fill:#fff}
+  .brand .logo svg{height:8.4cqh;width:auto;display:block;fill:#fff}
   .band-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    font-family:"Space Grotesk","Futura",system-ui,sans-serif;font-size:3.6cqh;font-weight:600;
-    letter-spacing:.01em;color:#fff;white-space:nowrap}
-  .head-r{position:absolute;right:3cqw;top:50%;transform:translateY(-50%);
-    display:flex;flex-direction:column;align-items:flex-end;gap:.35cqh;text-align:right}
+    font-family:"Space Grotesk","Futura",system-ui,sans-serif;font-size:3.4cqh;font-weight:600;letter-spacing:.01em;color:#fff;white-space:nowrap}
+  .head-r{position:absolute;right:3cqw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:.4cqh;text-align:right}
   .clock{font-size:3cqh;font-weight:800;letter-spacing:.02em;line-height:1;color:#fff}
-  .live{display:inline-flex;align-items:center;gap:.7cqw;background:#13508f;border-radius:999px;
-    padding:.4cqh 1cqw;font-size:1.2cqh;font-weight:600;color:#dbe8fb}
-  .live .dot{width:1.1cqh;height:1.1cqh;border-radius:50%;background:#49d17f;
-    box-shadow:0 0 0 .3cqh rgba(73,209,127,.3);flex:none}
+  .live{display:inline-flex;align-items:center;gap:.7cqw;background:#13508f;border-radius:999px;padding:.4cqh 1cqw;font-size:1.2cqh;font-weight:600;color:#dbe8fb}
+  .live .dot{width:1.1cqh;height:1.1cqh;border-radius:50%;background:#49d17f;box-shadow:0 0 0 .3cqh rgba(73,209,127,.3);flex:none}
   .live.load .dot{background:var(--orange);box-shadow:0 0 0 .3cqh rgba(250,102,9,.3);animation:bp 1.4s ease-in-out infinite}
   .live.err .dot{background:var(--orange);box-shadow:0 0 0 .3cqh rgba(250,102,9,.3)}
   @keyframes bp{0%,100%{opacity:.35}50%{opacity:1}}
 
-  .body{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr;gap:1.6cqh;padding:2cqh 3cqw}
+  .body{flex:1;min-height:0;display:grid;grid-template-rows:1fr auto;gap:1.6cqh;padding:2cqh 3cqw}
 
-  /* Pipeline strip: Scott's three steps, left-to-right */
-  .pipe{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:1.4cqw;align-items:stretch;position:relative}
-  .stage{background:var(--card);border:1px solid var(--line);border-radius:1.4cqh;
-    padding:1.4cqh 1.5cqw;border-top:.6cqh solid var(--make-ink);display:flex;flex-direction:column;min-width:0}
-  .stage.done{border-top-color:var(--rel-ink)}
-  .stage.press{border-top-color:var(--orange);background:linear-gradient(120deg,#fff,#fff6ef)}
-  .stage .sh{display:flex;align-items:center;gap:.8cqw;font-size:1.35cqh;font-weight:800;
-    letter-spacing:.06em;text-transform:uppercase;color:var(--meta)}
-  .stage .sh .ic{width:2.4cqh;height:2.4cqh;border-radius:.6cqh;display:grid;place-items:center;
-    font-size:1.5cqh;color:#fff;background:var(--make-ink);flex:none}
-  .stage.done .sh .ic{background:var(--rel-ink)} .stage.press .sh .ic{background:var(--orange)}
-  .stage .big{font-size:5.4cqh;font-weight:800;color:var(--make-ink);line-height:.95;margin-top:.6cqh}
-  .stage.done .big{color:var(--rel-ink)} .stage.press .big{color:var(--orange-ink)}
-  .stage .big u{font-size:1.5cqh;color:var(--meta2);letter-spacing:.06em;font-weight:700;text-decoration:none;margin-left:.6cqw}
-  .stage .chips{display:flex;flex-wrap:wrap;gap:.6cqw;margin-top:auto;padding-top:1cqh}
-  .chip{font-size:1.35cqh;font-weight:700;color:var(--ink);background:var(--card-2);
-    border:1px solid var(--line);border-radius:.7cqh;padding:.35cqh .8cqw;white-space:nowrap;display:flex;align-items:center;gap:.5cqw}
-  .chip .d{width:1cqh;height:1cqh;border-radius:.25cqh}
-  .chip .d.zh{background:var(--zh)} .chip .d.rrx{background:var(--rrx)}
-  .chip b{font-weight:800}
-  .chip.empty{color:var(--meta2);background:transparent;border-style:dashed;font-weight:600}
-  .stage.press .chip:not(.empty){background:#fff;border-color:#f3cdae}
-  .arrow{position:absolute;top:50%;transform:translateY(-50%);width:2.2cqw;height:2.2cqw;
-    display:grid;place-items:center;color:var(--meta2);font-size:2.4cqh;z-index:3;pointer-events:none}
+  /* Three powder lanes */
+  .lanes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.4cqw;min-height:0;position:relative}
+  .lane{background:var(--card);border:1px solid var(--line);border-radius:1.4cqh;border-top:.6cqh solid var(--make-ink);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .lane.done{border-top-color:var(--rel-ink)}
+  .lane.press{border-top-color:var(--orange);background:linear-gradient(160deg,#fff,#fff7ef)}
+  .lhead{display:flex;align-items:center;gap:.9cqw;padding:1.4cqh 1.4cqw .9cqh}
+  .lhead .ic{width:2.6cqh;height:2.6cqh;border-radius:.6cqh;display:grid;place-items:center;font-size:1.6cqh;color:#fff;background:var(--make-ink);flex:none}
+  .lane.done .lhead .ic{background:var(--rel-ink)} .lane.press .lhead .ic{background:var(--orange)}
+  .lhead .lt{font-size:1.5cqh;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--meta);line-height:1.15}
+  .lhead .n{margin-left:auto;font-size:5cqh;font-weight:800;line-height:.9;color:var(--make-ink)}
+  .lane.done .lhead .n{color:var(--rel-ink)} .lane.press .lhead .n{color:var(--orange-ink)}
+  .lots{flex:1;min-height:0;display:flex;flex-direction:column;gap:.8cqh;padding:.3cqh 1cqw 1.2cqh;overflow:hidden}
+  .lot{background:var(--card-2);border:1px solid var(--line);border-radius:1cqh;display:grid;
+    grid-template-columns:.6cqw auto 1fr auto;align-items:center;gap:1cqw;padding:.95cqh 1.1cqw}
+  .lane.press .lot{background:#fff;border-color:#f3cdae}
+  .lot .edge{width:.6cqw;height:100%;border-radius:.4cqh;background:var(--zh)}
+  .lot.rrx .edge{background:var(--rrx)}
+  .lot .tag{font-size:1.4cqh;font-weight:800;color:#fff;background:var(--zh);border-radius:.6cqh;padding:.35cqh .7cqw}
+  .lot.rrx .tag{background:var(--rrx)}
+  .lot .mt{min-width:0}
+  .lot .str{font-size:2cqh;font-weight:800;color:var(--ink);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lot .sub{font-size:1.35cqh;color:var(--meta);font-weight:600;margin-top:.2cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lot .when{font-size:1.6cqh;font-weight:700;color:var(--meta2);white-space:nowrap}
+  .lane .empty{color:var(--meta2);font-size:1.6cqh;font-weight:600;padding:1.2cqh 1.1cqw;border:1px dashed var(--line);border-radius:1cqh;margin:.3cqh 1cqw;text-align:center}
+  .arrow{position:absolute;top:50%;transform:translateY(-50%);color:var(--meta2);font-size:2.4cqh;z-index:3;pointer-events:none}
 
-  /* Lower grid: presses (left) + totals (right) */
-  .lower{display:grid;grid-template-columns:1.42fr 1fr;gap:2cqw;min-height:0}
-  .col{min-width:0;min-height:0;display:flex;flex-direction:column}
-  .col h2{font-size:2.3cqh;color:var(--ink);font-weight:800;display:flex;align-items:baseline;gap:1cqw;margin-bottom:1cqh}
-  .col h2 .tick{color:var(--orange)} .col h2 small{font-size:1.35cqh;color:var(--meta);font-weight:500}
-  .leg{margin-left:auto;margin-right:1.6cqw;display:flex;gap:.8cqw}
-  .lg{display:inline-flex;align-items:center;gap:.5cqw;font-size:1.25cqh;font-weight:700;color:var(--ink);
-    background:var(--card);border:1px solid var(--line);padding:.25cqh .9cqw;border-radius:999px}
-  .lg .dot{width:1cqh;height:1cqh;border-radius:.3cqh}
-  .lg .dot.zh{background:var(--zh)} .lg .dot.rrx{background:var(--rrx)}
+  /* Today's progress: people + timeline */
+  .today{display:grid;grid-template-columns:2.15fr 1fr;gap:2cqw;min-height:0}
+  .daycard{background:var(--card);border:1px solid var(--line);border-radius:1.2cqh;padding:1.1cqh 1.4cqw 1cqh;display:flex;flex-direction:column;overflow:hidden;border-top:.5cqh solid var(--navy)}
+  .daycard .dh{display:flex;align-items:baseline;gap:.9cqw;margin-bottom:.9cqh}
+  .daycard .dh b{font-size:1.7cqh;font-weight:800;color:var(--ink)}
+  .daycard .dh small{font-size:1.2cqh;color:var(--meta);font-weight:600}
+  .daycard .leg{margin-left:auto;display:flex;gap:.9cqw}
+  .daycard .lg{display:inline-flex;align-items:center;gap:.4cqw;font-size:1.15cqh;font-weight:700;color:var(--meta)}
+  .daycard .lg i{width:1cqh;height:1cqh;border-radius:.25cqh;display:inline-block}
+  .lg i.g{background:var(--rel-ink)} .lg i.o{background:var(--orange)}
 
-  .feed{flex:1;min-height:0;display:flex;flex-direction:column;gap:.85cqh;overflow:hidden}
-  .row{flex:1;min-height:0;background:var(--card);border-radius:1.2cqh;
-    display:grid;grid-template-columns:.7cqw 5.4cqh 1fr auto;align-items:center;gap:1.4cqw;
-    padding:1cqh 1.6cqw;border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,40,90,.04);position:relative}
-  .row .edge{width:.7cqw;height:100%;border-radius:.6cqh;background:var(--zh)}
-  .row.rrx .edge{background:var(--rrx)}
-  .row.empty{display:flex;align-items:center;justify-content:center;color:var(--meta);font-size:2cqh;font-weight:700}
-  .row.fresh::after{content:"NEW";position:absolute;top:-.3cqh;left:1.4cqw;z-index:2;
-    font-size:.95cqh;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--orange);
-    padding:.15cqh .7cqw;border-radius:.5cqh}
-  .ava{width:5.4cqh;height:5.4cqh;border-radius:50%;background:var(--navy);color:#fff;
-    display:grid;place-items:center;font-size:1.7cqh;font-weight:700;flex:none;position:relative;overflow:hidden}
-  .ava i{font-style:normal}
-  .ava.pair{font-size:1.4cqh}
-  .ava.hasimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-  .mid{min-width:0}
-  .mid .nm{font-size:1.5cqh;font-weight:700;color:var(--meta);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mid .what{font-size:2.6cqh;font-weight:800;color:var(--ink);line-height:1.05;margin-top:.3cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mid .mt{font-size:1.2cqh;color:var(--meta2);margin-top:.4cqh;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .right{display:flex;flex-direction:column;align-items:flex-end;gap:.6cqh;flex:none}
-  .cnt{font-size:2cqh;font-weight:800;color:var(--navy);line-height:1;white-space:nowrap}
-  .cnt u{font-size:1cqh;color:var(--meta2);letter-spacing:.08em;font-weight:600;text-decoration:none;margin-left:.4cqw}
-  .pill{border-radius:999px;padding:.35cqh 1cqw;font-size:1.25cqh;font-weight:700;white-space:nowrap}
-  .pill.good{background:var(--rel-bg);color:var(--rel-ink)}
-  .pill.active{background:var(--navy);color:#fff}
-  .pill.warn{background:var(--warn-bg);color:var(--warn-ink)}
-  .pill.idle{background:var(--card-2);color:var(--meta)}
+  .plist{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1cqw;align-items:center}
+  .person{display:flex;flex-direction:column;align-items:center;gap:.55cqh;min-width:0}
+  .ava{width:7.4cqh;height:7.4cqh;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;
+    font-size:2.5cqh;font-weight:800;position:relative;overflow:hidden;flex:none;box-shadow:0 1px 3px rgba(10,40,90,.18)}
+  .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .person .pn{font-size:1.4cqh;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .person .pc{display:flex;align-items:center;gap:1cqw;font-variant-numeric:tabular-nums}
+  .person .pc span{display:inline-flex;align-items:center;gap:.4cqw;font-size:1.55cqh;font-weight:800;color:var(--ink)}
+  .person .pc span::before{content:"";width:1cqh;height:1cqh;border-radius:50%}
+  .person .pc .cg::before{background:var(--rel-ink)} .person .pc .cp::before{background:var(--orange)}
+  .daycard .empty{color:var(--meta2);font-size:1.5cqh;font-weight:600;align-self:center;margin:auto}
 
-  .col-side{overflow:hidden}
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1cqw;margin-bottom:1.3cqh}
-  .tile{background:var(--card);border:1px solid var(--line);border-radius:1.2cqh;padding:1.1cqh 1cqw;border-top:.5cqh solid var(--navy)}
-  .tile.accent{border-top-color:var(--orange)}
-  .tile .n{font-size:3cqh;font-weight:800;color:var(--navy);line-height:1}
-  .tile.accent .n{color:var(--orange-ink)}
-  .tile .l{font-size:1.05cqh;color:var(--meta2);letter-spacing:.06em;font-weight:700;margin-top:.45cqh;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .daycard.tl{border-top-color:var(--orange)}
+  .hours{flex:1;display:flex;align-items:flex-end;gap:.9cqw;min-height:0}
+  .hr{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:.45cqh}
+  .hr .bar{width:64%;display:flex;flex-direction:column;border-radius:.4cqh .4cqh 0 0;overflow:hidden;min-height:.4cqh}
+  .hr .bar .s{display:block;width:100%}
+  .hr .bar .s.g{background:var(--rel-ink)} .hr .bar .s.o{background:var(--orange)}
+  .hr .hl{font-size:1.1cqh;color:var(--meta2);font-weight:700}
+  .hr.now .hl{color:var(--navy)}
 
-  .totals{background:var(--card);border:1px solid var(--line);border-radius:1.4cqh;padding:1.3cqh 1.4cqw;flex:1;min-height:0;display:flex;flex-direction:column}
-  .totals h2{font-size:1.9cqh;margin-bottom:.2cqh}
-  .totals h2 small{font-size:1.25cqh;color:var(--meta);font-weight:500}
-  .totals .src{font-size:1.1cqh;color:var(--meta2);font-weight:600;margin-bottom:.8cqh}
-  table.tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  table.tt th{font-size:1.1cqh;color:var(--meta2);font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:right;padding:.4cqh .4cqw;border-bottom:1px solid var(--line)}
-  table.tt th:first-child{text-align:left}
-  table.tt td{font-size:1.5cqh;font-weight:700;color:var(--ink);text-align:right;padding:.62cqh .4cqw;border-bottom:1px solid var(--line-2)}
-  table.tt td:first-child{text-align:left;color:var(--ink)}
-  table.tt td .d{display:inline-block;width:.9cqh;height:.9cqh;border-radius:.25cqh;margin-right:.5cqw;vertical-align:middle}
-  table.tt td .d.zh{background:var(--zh)} table.tt td .d.rrx{background:var(--rrx)}
-  table.tt tr.tot td{border-bottom:none;border-top:2px solid var(--line);font-size:1.6cqh;font-weight:900;color:var(--navy);padding-top:.8cqh}
-
-  .foot{font-size:1.1cqh;color:var(--meta2);font-weight:600;margin-top:auto;padding-top:.9cqh;display:flex;gap:1.2cqw;align-items:center}
-  .foot .sg{display:inline-flex;align-items:center;gap:.4cqw;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:.25cqh .8cqw;color:var(--rel-ink);font-weight:800}
+  .foot{position:absolute;right:3cqw;bottom:.7cqh;font-size:1.05cqh;color:var(--meta2);font-weight:600;display:flex;gap:.8cqw;align-items:center}
+  .foot .sg{display:inline-flex;align-items:center;gap:.4cqw;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:.2cqh .8cqw;color:var(--rel-ink);font-weight:800}
 
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -161,186 +124,127 @@
   </header>
 
   <div class="body">
-    <!-- PRODUCTION STEPS (Scott's Step 1-3, live weekly counts) -->
-    <section class="pipe">
-      <div class="stage make">
-        <div class="sh"><span class="ic">&#9685;</span>Step 1 &middot; Sheets produced</div>
-        <div class="big tnum"><span id="st1n">&ndash;</span><u>this week</u></div>
-        <div class="chips" id="st1c"></div>
+    <!-- THREE POWDER STAGES -->
+    <section class="lanes">
+      <div class="lane make">
+        <div class="lhead"><span class="ic">&#9685;</span><span class="lt">Powder<br>being made</span><span class="n tnum" id="nMaking">&ndash;</span></div>
+        <div class="lots" id="laneMaking"></div>
       </div>
-      <div class="stage done">
-        <div class="sh"><span class="ic">&#9685;</span>Step 2 &middot; Powder mixed</div>
-        <div class="big tnum"><span id="st2n">&ndash;</span><u>this week</u></div>
-        <div class="chips" id="st2c"></div>
+      <div class="lane done">
+        <div class="lhead"><span class="ic">&#9685;</span><span class="lt">Powder<br>completed</span><span class="n tnum" id="nCompleted">&ndash;</span></div>
+        <div class="lots" id="laneCompleted"></div>
       </div>
-      <div class="stage press">
-        <div class="sh"><span class="ic">&#9632;</span>Step 3 &middot; Tablets pressed</div>
-        <div class="big tnum"><span id="st3n">&ndash;</span><u>this week</u></div>
-        <div class="chips" id="st3c"></div>
+      <div class="lane press">
+        <div class="lhead"><span class="ic">&#10142;</span><span class="lt">Needing to<br>be pressed</span><span class="n tnum" id="nToPress">&ndash;</span></div>
+        <div class="lots" id="laneToPress"></div>
       </div>
-      <div class="arrow" style="left:calc(100%/3.15 - .5cqw)">&#10142;</div>
-      <div class="arrow" style="left:calc(100%/1.78 - .5cqw)">&#10142;</div>
+      <div class="arrow" style="left:calc(100%/3 - .5cqw)">&#10142;</div>
+      <div class="arrow" style="left:calc(200%/3 - .5cqw)">&#10142;</div>
     </section>
 
-    <!-- PRESSES + TOTALS -->
-    <div class="lower">
-      <section class="col">
-        <h2><span class="tick">&#9613;</span>Latest presses <small>pressed &amp; released</small>
-          <span class="leg"><span class="lg"><span class="dot zh"></span>ZipHealth</span><span class="lg"><span class="dot rrx"></span>RocketRx</span></span>
-        </h2>
-        <div class="feed" id="feed"></div>
-      </section>
-
-      <section class="col col-side">
-        <div class="tiles">
-          <div class="tile accent"><div class="n tnum" id="kpiTablets">&ndash;</div><div class="l">Tablets &middot; wk</div></div>
-          <div class="tile"><div class="n tnum" id="kpiBatches">&ndash;</div><div class="l">Batches done</div></div>
-          <div class="tile"><div class="n tnum" id="kpiPressers">&ndash;</div><div class="l">Pressers</div></div>
+    <!-- TODAY'S PROGRESS: people + timeline -->
+    <div class="today">
+      <div class="daycard">
+        <div class="dh"><b>Today's progress</b><small>what each tech has done so far today</small>
+          <span class="leg"><span class="lg"><i class="g"></i>Powder done</span><span class="lg"><i class="o"></i>Pressed</span></span>
         </div>
-        <div class="totals">
-          <h2>Weekly totals <small id="ttWk"></small></h2>
-          <div class="src">From Scott&rsquo;s Summary Dashboard &middot; batches planned vs made</div>
-          <table class="tt">
-            <thead><tr><th>Formulation</th><th>Planned</th><th>Done</th><th>Tablets</th></tr></thead>
-            <tbody id="ttBody"></tbody>
-          </table>
-          <div class="foot"><span class="sg">&#10003; Sage</span><span id="foot">Loading&hellip;</span></div>
-        </div>
-      </section>
+        <div class="plist" id="people"></div>
+      </div>
+      <div class="daycard tl">
+        <div class="dh"><b>Through the day</b><small>by hour</small></div>
+        <div class="hours" id="hours"></div>
+      </div>
     </div>
   </div>
+
+  <div class="foot"><span class="sg">&#10003; Orbit</span><span id="foot">Loading&hellip;</span></div>
 </div>
 
 <script>
 "use strict";
 /* =======================================================================
-   DATA SOURCE — the read-only (access:ANYONE) Orbit /exec deployment.
-   Two feeds, both sourced from Sage + Scott's trackers:
-     ?feed=summary  (CSV)  — Summary Dashboard: per-formulation Planned, Done,
-                             Tablets, and Scott's Step 1/2/3 counts.
-     ?feed=activity (JSON) — Tablet Tracker press log: who pressed what.
-   The render is identical whether a feed is reachable or not; a failed feed
-   keeps the last good panel and the sync pill flips. No sample data.
+   Powder-pipeline board. ONE source: Orbit's /api/powder-board endpoint.
+   Orbit (Neon) is the system of record for the three powder stages; press
+   data is merged in server-side from the Tablet Tracker, so Scott's sheet
+   and the pressing workflow are untouched. No sample data; honest empty
+   states. The board URL carries ?key=<BOARD_TOKEN> (OptiSigns adds it);
+   the token is never committed to this repo.
    ======================================================================= */
-var ORBIT_FEED_BASE = "https://script.google.com/macros/s/AKfycbxZDoOvQnM42r33K6L6WL4foQxfwpLs9GFIU0hF0Esi-bP6CR0trrDEhD2isO0dtJrU/exec";
-var SUM_FEED = ORBIT_FEED_BASE + "?feed=summary";
-var ACT_FEED = ORBIT_FEED_BASE + "?feed=activity";
-var REFRESH_MS = 2 * 60 * 1000;   // poll both feeds every 2 min
-var FEED_ROWS  = 4;               // presses shown in the lower-left feed
+var ORBIT_BASE = "https://orbit-ten-sable.vercel.app/api/powder-board";
+var REFRESH_MS = 90 * 1000;
+var LANE_ROWS  = 5;   // lots shown per lane
+
+function qs(k){try{return new URLSearchParams(location.search).get(k)||"";}catch(e){return"";}}
+var BOARD_KEY = qs("key");
+function endpoint(){return ORBIT_BASE+"?key="+encodeURIComponent(BOARD_KEY)+"&cachebust="+Date.now();}
 
 // ---------- helpers ----------
-function brandOf(form){var t=String(form||"").toUpperCase();return t.indexOf("RRX")>-1&&t.indexOf("ZH")===-1?"rrx":(t.indexOf("RRX")===0?"rrx":"zh");}
-function strengthOf(form){var m=String(form||"").toUpperCase().replace(/\s/g,"").match(/S(\d+)\/?T(\d+)/);return m?(parseInt(m[1],10)+"/"+parseInt(m[2],10)):String(form||"");}
-function brandName(b){return b==="rrx"?"RocketRx":"ZipHealth";}
-function brandShort(b){return b==="rrx"?"RRX":"ZH";}
-function num(v){var n=parseFloat(String(v==null?"":v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:0;}
-function fmt(n){return isFinite(n)?Math.round(n).toLocaleString("en-US"):"—";}
-function kAbbr(n){n=Math.round(num(n));if(n>=100000)return Math.round(n/1000)+"k";if(n>=1000)return (n/1000).toFixed(1).replace(/\.0$/,"")+"k";return String(n);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
-
-var NAMES={CW:"Chris Wylie",SK:"Svetlana Kuznetsova",AM:"Astri Madrid",AD:"Anastasiia Demchenko",TM:"Tyler Malcolm",HHO:"Hilda Odias"};
-var AVATARS={};
-function codes(by){return String(by||"").split(/\s*[\/,&]\s*/).map(function(p){return p.trim();}).filter(Boolean);}
-function isPair(by){return codes(by).length>1;}
-function nameOf(by){var cs=codes(by);if(!cs.length)return"Unassigned";return cs.map(function(c){return NAMES[c.toUpperCase()]||c;}).join(" & ");}
-function badgeText(by){var cs=codes(by);if(!cs.length)return"?";var c=cs[0].toUpperCase();if(NAMES[c]){var p=NAMES[c].split(/\s+/);return((p[0]||"")[0]+((p[1]||"")[0]||"")).toUpperCase();}return c.slice(0,2);}
-function badgeFrom(name,by){var n=String(name||"").trim();if(n&&n.toUpperCase()!==String(by||"").toUpperCase()){var p=n.split(/\s+/);return((p[0]||"")[0]+((p[1]||"")[0]||"")).toUpperCase();}return badgeText(by);}
-function personOf(r){return {name:(r.name||nameOf(r.by)),avatar:(r.avatar||AVATARS[(codes(r.by)[0]||"").toUpperCase()]||"")};}
-function avatarHtml(url,name,by,cls){
-  var fb=esc(badgeFrom(name,by)),pair=isPair(by)?" pair":"";
-  if(url) return '<span class="'+cls+' hasimg'+pair+'"><i>'+fb+'</i><img src="'+esc(url)+'" alt="'+esc(name)+'" onerror="this.remove()"></span>';
-  return '<span class="'+cls+pair+'"><i>'+fb+'</i></span>';
-}
-function statusCls(s){var t=String(s||"").toLowerCase();if(/release|done|complete/.test(t))return"good";if(/hold|pause|issue|reject|fail|quarantine/.test(t))return"warn";if(/press|progress|wip|active|running/.test(t))return"active";return"idle";}
-function shortDate(d){var s=String(d||"").trim();if(!s)return"";var m=s.match(/(\d{1,2})\/(\d{1,2})/);if(m){var mo=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(m[1],10)]||m[1];return mo+" "+parseInt(m[2],10);}var dt=new Date(s);if(!isNaN(dt.getTime()))return dt.toLocaleDateString("en-US",{month:"short",day:"numeric"});return esc(s);}
-function thisWeek(r,wk){return !r.week||!wk||String(r.week)===String(wk);}
-
-// ---------- summary CSV parse ----------
-// Columns after the formulation name (Summary Dashboard B:I):
-//   planned, done, tablets, inProgBatches, inProgTablets, sheets, powder, press
-function parseSummary(csv){
-  var lines=String(csv||"").split(/\r?\n/).filter(function(l){return l.trim()!=="";});
-  var weekLabel="",rows=[],total=null;
-  lines.forEach(function(line){
-    var c=line.split(",");
-    var head=String(c[0]||"").trim();
-    if(/^select week/i.test(head)){weekLabel=String(c[1]||"").trim();return;}
-    if(!head||/^formulation/i.test(head))return;
-    var rec={form:head,planned:num(c[1]),done:num(c[2]),tablets:num(c[3]),
-             inProgBatches:num(c[4]),inProgTablets:num(c[5]),
-             sheets:num(c[6]),powder:num(c[7]),press:num(c[8])};
-    if(/^total$/i.test(head)){total=rec;return;}
-    rows.push(rec);
-  });
-  if(!total){ // derive a total if the sheet didn't emit one
-    total={form:"Total",planned:0,done:0,tablets:0,sheets:0,powder:0,press:0};
-    rows.forEach(function(r){total.planned+=r.planned;total.done+=r.done;total.tablets+=r.tablets;total.sheets+=r.sheets;total.powder+=r.powder;total.press+=r.press;});
-  }
-  return {weekLabel:weekLabel,rows:rows,total:total};
+function brandClass(b){return String(b||"").toLowerCase()==="rrx"?"rrx":"zh";}
+function brandTag(b){return brandClass(b)==="rrx"?"RRX":"ZH";}
+function timeOf(iso){try{var d=new Date(iso);if(isNaN(d.getTime()))return"";return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){return"";}}
+function initialsOf(name){var p=String(name||"").trim().split(/\s+/);if(!p[0])return"?";return((p[0][0]||"")+((p[1]||"")[0]||"")).toUpperCase();}
+function firstName(name){return String(name||"").trim().split(/\s+/)[0]||"";}
+function avatarHtml(av,name){
+  var ini=esc(initialsOf(name));
+  if(av) return '<span class="ava"><i>'+ini+'</i><img src="'+esc(av)+'" alt="'+esc(name)+'" onerror="this.remove()"></span>';
+  return '<span class="ava">'+ini+'</span>';
 }
 
-// ---------- render: pipeline (Scott's 3 steps) ----------
-function stageChips(rows,key){
-  var items=rows.filter(function(r){return r[key]>0;});
-  if(!items.length)return '<span class="chip empty">None logged yet</span>';
-  return items.map(function(r){
-    var b=brandOf(r.form),x=r[key];
-    return '<span class="chip"><span class="d '+b+'"></span>'+brandShort(b)+' <b>'+esc(strengthOf(r.form))+'</b>'+(x>1?' &times;'+x:'')+'</span>';
+// ---------- render: lanes ----------
+function lotHtml(lot){
+  var b=brandClass(lot.brand);
+  var sub="Lot "+esc(lot.lot||"")+(lot.byName?" &middot; "+esc(firstName(lot.byName)):"");
+  return '<div class="lot '+b+'"><span class="edge"></span>'
+    +'<span class="tag">'+brandTag(lot.brand)+'</span>'
+    +'<div class="mt"><div class="str">'+esc(lot.strength||"")+'</div><div class="sub">'+sub+'</div></div>'
+    +'<span class="when tnum">'+esc(timeOf(lot.at))+'</span></div>';
+}
+function renderLane(id,lots,emptyMsg){
+  var host=document.getElementById(id);
+  var arr=(lots||[]).slice(0,LANE_ROWS);
+  host.innerHTML = arr.length ? arr.map(lotHtml).join("") : '<div class="empty">'+emptyMsg+'</div>';
+}
+function renderLanes(d){
+  var L=d.lanes||{},C=d.counts||{};
+  document.getElementById("nMaking").textContent    = (C.making!=null?C.making:(L.making||[]).length);
+  document.getElementById("nCompleted").textContent = (C.completed!=null?C.completed:(L.completed||[]).length);
+  document.getElementById("nToPress").textContent   = (C.toPress!=null?C.toPress:(L.toPress||[]).length);
+  renderLane("laneMaking",    L.making,    "None being made right now");
+  renderLane("laneCompleted", L.completed, "None waiting");
+  renderLane("laneToPress",   L.toPress,   "Nothing queued to press");
+}
+
+// ---------- render: people ----------
+function renderPeople(d){
+  var host=document.getElementById("people");
+  var ppl=(d.people||[]).filter(function(p){return (p.done||0)+(p.pressed||0)>0;});
+  ppl.sort(function(a,b){return ((b.done||0)+(b.pressed||0))-((a.done||0)+(a.pressed||0));});
+  ppl=ppl.slice(0,7);
+  if(!ppl.length){host.innerHTML='<div class="empty">No one has logged powder yet today.</div>';return;}
+  host.innerHTML=ppl.map(function(p){
+    return '<div class="person">'+avatarHtml(p.avatar,p.name)
+      +'<div class="pn">'+esc(firstName(p.name))+'</div>'
+      +'<div class="pc"><span class="cg">'+(p.done||0)+'</span><span class="cp">'+(p.pressed||0)+'</span></div></div>';
   }).join("");
 }
-function renderPipe(sum){
-  var t=sum.total||{};
-  document.getElementById("st1n").textContent=fmt(t.sheets);
-  document.getElementById("st2n").textContent=fmt(t.powder);
-  document.getElementById("st3n").textContent=fmt(t.press);
-  document.getElementById("st1c").innerHTML=stageChips(sum.rows,"sheets");
-  document.getElementById("st2c").innerHTML=stageChips(sum.rows,"powder");
-  document.getElementById("st3c").innerHTML=stageChips(sum.rows,"press");
-}
 
-// ---------- render: weekly totals table + tiles ----------
-function renderTotals(sum){
-  var wk=sum.weekLabel?(" · "+sum.weekLabel):"";
-  document.getElementById("ttWk").textContent=wk;
-  var body=sum.rows.map(function(r){
-    var b=brandOf(r.form);
-    return '<tr><td><span class="d '+b+'"></span>'+brandShort(b)+" "+esc(strengthOf(r.form))+"</td>"
-      +"<td>"+fmt(r.planned)+"</td><td>"+fmt(r.done)+"</td><td>"+fmt(r.tablets)+"</td></tr>";
+// ---------- render: timeline ----------
+function renderTimeline(d){
+  var host=document.getElementById("hours");
+  var t=(d.timeline||[]);
+  var max=0;t.forEach(function(h){max=Math.max(max,(h.done||0)+(h.pressed||0));});
+  if(!t.length||max===0){host.innerHTML='<div class="empty">No activity logged yet today.</div>';return;}
+  var H=9; // cqh for the tallest bar
+  host.innerHTML=t.map(function(h,i){
+    var now=(i===t.length-1)?" now":"";
+    var g=(h.done||0)/max*H, o=(h.pressed||0)/max*H;
+    var bar="";
+    if(o>0) bar+='<span class="s o" style="height:'+o.toFixed(2)+'cqh"></span>';
+    if(g>0) bar+='<span class="s g" style="height:'+g.toFixed(2)+'cqh"></span>';
+    if(!bar) bar='<span class="s g" style="height:.4cqh;background:'+'#cdd6e4'+'"></span>';
+    return '<div class="hr'+now+'"><div class="bar">'+bar+'</div><div class="hl">'+esc(h.label||"")+'</div></div>';
   }).join("");
-  var t=sum.total;
-  body+='<tr class="tot"><td>Total</td><td>'+fmt(t.planned)+"</td><td>"+fmt(t.done)+"</td><td>"+fmt(t.tablets)+"</td></tr>";
-  document.getElementById("ttBody").innerHTML=body;
-  document.getElementById("kpiTablets").textContent=kAbbr(t.tablets);
-  document.getElementById("kpiBatches").textContent=fmt(t.done);
-}
-
-// ---------- render: presses feed (activity) ----------
-function renderFeed(rows,wk){
-  var host=document.getElementById("feed");
-  var show=(rows||[]).slice(0,FEED_ROWS);
-  if(!show.length){host.innerHTML='<div class="row empty">No presses logged yet this week.</div>';return;}
-  host.innerHTML=show.map(function(r,i){
-    var b=brandOf(r.form),sc=statusCls(r.status),p=personOf(r);
-    return '<div class="row '+b+(i===0?' fresh':'')+'">'
-      +'<div class="edge"></div>'
-      +avatarHtml(p.avatar,p.name,r.by,'ava')
-      +'<div class="mid">'
-        +'<div class="nm">'+esc(p.name)+'</div>'
-        +'<div class="what">'+brandName(b)+' &middot; '+esc(strengthOf(r.form))+'</div>'
-        +'<div class="mt">Lot '+esc(r.lot)+' &middot; '+shortDate(r.date)+'</div>'
-      +'</div>'
-      +'<div class="right">'
-        +'<span class="pill '+sc+'">'+esc(r.status)+'</span>'
-        +'<span class="cnt tnum">'+fmt(r.tablets)+'<u>TABLETS</u></span>'
-      +'</div>'
-      +'</div>';
-  }).join("");
-}
-function renderPressers(data){
-  var wk=data.week,rows=(data.rows||[]).filter(function(r){return thisWeek(r,wk);});
-  var pressers={};
-  rows.forEach(function(r){var who=String(r.by||"").trim();if(who)pressers[who.toLowerCase()]=1;});
-  document.getElementById("kpiPressers").textContent=Object.keys(pressers).length||"—";
 }
 
 // ---------- status + clock ----------
@@ -350,31 +254,20 @@ function tick(){try{document.getElementById("clock").textContent=new Date().toLo
 function timeStr(d){try{return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){return"";}}
 
 // ---------- fetch loop ----------
-function bust(u){return u+(u.indexOf("?")>-1?"&":"?")+"cachebust="+Date.now();}
 async function pull(){
-  setSync("load","Refreshing from Sage + Tablet Tracker&hellip;");
-  var okSum=false,okAct=false;
-  var res=await Promise.allSettled([fetch(bust(SUM_FEED)),fetch(bust(ACT_FEED))]);
-  // summary
+  if(!BOARD_KEY){setSync("err","Add &#63;key=&lt;token&gt; to this board&rsquo;s URL");document.getElementById("foot").textContent="Waiting for a board key";return;}
+  setSync("load","Refreshing from Orbit&hellip;");
   try{
-    if(res[0].status==="fulfilled"&&res[0].value.ok){
-      var sum=parseSummary(await res[0].value.text());
-      renderPipe(sum);renderTotals(sum);
-      document.getElementById("foot").innerHTML="Updated "+timeStr(new Date())+" &middot; refreshes every "+Math.round(REFRESH_MS/60000)+" min";
-      okSum=true;
-    }
-  }catch(e){}
-  // activity
-  try{
-    if(res[1].status==="fulfilled"&&res[1].value.ok){
-      var data=await res[1].value.json();
-      renderFeed(data.rows||[],data.week);renderPressers(data);
-      okAct=true;
-    }
-  }catch(e2){}
-  if(okSum&&okAct) setSync("ok","Live &middot; Sage + Tablet Tracker &middot; "+timeStr(new Date()));
-  else if(okSum||okAct) setSync("ok","Live &middot; partial update &middot; "+timeStr(new Date()));
-  else setSync("err","Couldn’t reach the feed — showing last data");
+    var r=await fetch(endpoint(),{cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    var d=await r.json();
+    renderLanes(d);renderPeople(d);renderTimeline(d);
+    var wk=d.week?(" &middot; "+esc(d.week)):"";
+    document.getElementById("foot").innerHTML="Updated "+timeStr(new Date())+wk+" &middot; every "+Math.round(REFRESH_MS/60000)+" min";
+    setSync("ok","Live &middot; Orbit &middot; "+timeStr(new Date()));
+  }catch(e){
+    setSync("err","Couldn&rsquo;t reach Orbit — showing last data");
+  }
 }
 
 // ---------- boot ----------
