@@ -4,26 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZipHealth · Compounding Floor — Live Activity</title>
-<meta name="claude:search" content="A 16:9 wall-signage board for a tablet-compounding pharmacy floor, in ZipHealth brand navy and orange. Shows a live feed of the latest batches pressed — who pressed each one, the formulation (hero line), lot, tablet count and status — a this-week tally, a who's-pressing leaderboard, and an 'on the press now' callout. An OptiSigns production/activity dashboard that rotates alongside the stock board.">
+<meta name="claude:search" content="A 16:9 wall-signage board for a tablet-compounding pharmacy floor, in ZipHealth brand navy and orange. Top: the three production steps (Sheets produced, Powder mixed, Tablets pressed) with live weekly counts and a per-formulation breakdown. Below: a live feed of the latest batches pressed and a weekly totals table. Reads Orbit's ?feed=summary and ?feed=activity, both sourced from Sage + Scott's Tablet Tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* One 16:9 screen, no scroll. Brand band on top (even-padded, centred, orange
-     underline overlay); below, a height-filling grid: latest-presses feed (hero,
-     left — name → FORMULATION → lot·date) + this-week tally, a who's-pressing
-     leaderboard, and an "on the press now" callout (right). Everything is in
-     cqw/cqh against a size container, so it scales to any OptiSigns resolution
-     and letterboxes (never clips) off exactly 16:9. */
   :root{
     color-scheme:light;
-    /* ZipHealth brand — sampled from ziphealth.co */
     --navy:#003f82; --navy-deep:#002a57; --band:#1a528e;
     --ink:#003f82; --meta:#64748b; --meta2:#94a3b8;
     --orange:#fa6609; --orange-ink:#c8500a;
     --zh:#3d80df; --rrx:#d9442f;
     --rel-bg:#e4f6ec; --rel-ink:#15814a;
+    --make-bg:#eaf1fb; --make-ink:#2a63b8;
+    --press-bg:#fdeadb; --press-ink:#c8500a;
     --warn-bg:#fdeadb; --warn-ink:#c8500a;
     --bg:#eceff6; --card:#ffffff; --card-2:#f3f7fc; --line:#dbe2ee; --line-2:#eef2f8;
     --stage:#02162b;
@@ -41,15 +36,11 @@
     display:flex;flex-direction:column;line-height:1.3}
   .screen h2{letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
 
-  /* ---- Brand band: even top/bottom padding (equal breathing by construction),
-         content vertically centred, orange underline as an overlay (not a border
-         that eats the box). ---- */
+  /* Brand band */
   .band{flex:none;background:var(--band);color:#fff;position:relative;
-    display:flex;align-items:center;justify-content:flex-start;gap:2cqw;
-    padding:2.4cqh 3cqw}
+    display:flex;align-items:center;justify-content:flex-start;gap:2cqw;padding:2.4cqh 3cqw}
   .band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.6cqh;background:var(--orange)}
   .brand{display:flex;flex-direction:column;gap:.7cqh;min-width:0}
-  .brand .logo{display:flex;align-items:center}
   .brand .logo svg{height:9cqh;width:auto;display:block;fill:#fff}
   .band-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
     font-family:"Space Grotesk","Futura",system-ui,sans-serif;font-size:3.6cqh;font-weight:600;
@@ -59,118 +50,101 @@
   .clock{font-size:3cqh;font-weight:800;letter-spacing:.02em;line-height:1;color:#fff}
   .live{display:inline-flex;align-items:center;gap:.7cqw;background:#13508f;border-radius:999px;
     padding:.4cqh 1cqw;font-size:1.2cqh;font-weight:600;color:#dbe8fb}
-  .live .dot{width:1.1cqh;height:1.1cqh;border-radius:50%;background:rgba(255,255,255,.5);flex:none}
-  .live.ok .dot{background:#49d17f;box-shadow:0 0 0 .3cqh rgba(73,209,127,.3)}
+  .live .dot{width:1.1cqh;height:1.1cqh;border-radius:50%;background:#49d17f;
+    box-shadow:0 0 0 .3cqh rgba(73,209,127,.3);flex:none}
+  .live.load .dot{background:var(--orange);box-shadow:0 0 0 .3cqh rgba(250,102,9,.3);animation:bp 1.4s ease-in-out infinite}
   .live.err .dot{background:var(--orange);box-shadow:0 0 0 .3cqh rgba(250,102,9,.3)}
-  .live.load .dot{background:var(--orange);animation:bp 1.4s ease-in-out infinite}
   @keyframes bp{0%,100%{opacity:.35}50%{opacity:1}}
-  .heliosx{font-size:1cqh;letter-spacing:.2em;color:#7fa0cc;font-weight:600;text-transform:uppercase}
 
-  /* ---- Body grid ---- */
-  .body{flex:1;min-height:0;display:grid;grid-template-columns:1.42fr 1fr;gap:2cqw;padding:2cqh 3cqw}
+  .body{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr;gap:1.6cqh;padding:2cqh 3cqw}
+
+  /* Pipeline strip: Scott's three steps, left-to-right */
+  .pipe{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:1.4cqw;align-items:stretch;position:relative}
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:1.4cqh;
+    padding:1.4cqh 1.5cqw;border-top:.6cqh solid var(--make-ink);display:flex;flex-direction:column;min-width:0}
+  .stage.done{border-top-color:var(--rel-ink)}
+  .stage.press{border-top-color:var(--orange);background:linear-gradient(120deg,#fff,#fff6ef)}
+  .stage .sh{display:flex;align-items:center;gap:.8cqw;font-size:1.35cqh;font-weight:800;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--meta)}
+  .stage .sh .ic{width:2.4cqh;height:2.4cqh;border-radius:.6cqh;display:grid;place-items:center;
+    font-size:1.5cqh;color:#fff;background:var(--make-ink);flex:none}
+  .stage.done .sh .ic{background:var(--rel-ink)} .stage.press .sh .ic{background:var(--orange)}
+  .stage .big{font-size:5.4cqh;font-weight:800;color:var(--make-ink);line-height:.95;margin-top:.6cqh}
+  .stage.done .big{color:var(--rel-ink)} .stage.press .big{color:var(--orange-ink)}
+  .stage .big u{font-size:1.5cqh;color:var(--meta2);letter-spacing:.06em;font-weight:700;text-decoration:none;margin-left:.6cqw}
+  .stage .chips{display:flex;flex-wrap:wrap;gap:.6cqw;margin-top:auto;padding-top:1cqh}
+  .chip{font-size:1.35cqh;font-weight:700;color:var(--ink);background:var(--card-2);
+    border:1px solid var(--line);border-radius:.7cqh;padding:.35cqh .8cqw;white-space:nowrap;display:flex;align-items:center;gap:.5cqw}
+  .chip .d{width:1cqh;height:1cqh;border-radius:.25cqh}
+  .chip .d.zh{background:var(--zh)} .chip .d.rrx{background:var(--rrx)}
+  .chip b{font-weight:800}
+  .chip.empty{color:var(--meta2);background:transparent;border-style:dashed;font-weight:600}
+  .stage.press .chip:not(.empty){background:#fff;border-color:#f3cdae}
+  .arrow{position:absolute;top:50%;transform:translateY(-50%);width:2.2cqw;height:2.2cqw;
+    display:grid;place-items:center;color:var(--meta2);font-size:2.4cqh;z-index:3;pointer-events:none}
+
+  /* Lower grid: presses (left) + totals (right) */
+  .lower{display:grid;grid-template-columns:1.42fr 1fr;gap:2cqw;min-height:0}
   .col{min-width:0;min-height:0;display:flex;flex-direction:column}
-  .col h2{font-size:2.5cqh;color:var(--ink);font-weight:800;display:flex;align-items:baseline;gap:1cqw;margin-bottom:1.2cqh}
-  .col h2 .tick{color:var(--orange)}
-  .col h2 small{font-size:1.4cqh;color:var(--meta);font-weight:500;letter-spacing:.01em}
-  .leg{margin-left:auto;display:flex;gap:.8cqw}
-  .lg{display:inline-flex;align-items:center;gap:.5cqw;font-size:1.3cqh;font-weight:700;color:var(--ink);
+  .col h2{font-size:2.3cqh;color:var(--ink);font-weight:800;display:flex;align-items:baseline;gap:1cqw;margin-bottom:1cqh}
+  .col h2 .tick{color:var(--orange)} .col h2 small{font-size:1.35cqh;color:var(--meta);font-weight:500}
+  .leg{margin-left:auto;margin-right:1.6cqw;display:flex;gap:.8cqw}
+  .lg{display:inline-flex;align-items:center;gap:.5cqw;font-size:1.25cqh;font-weight:700;color:var(--ink);
     background:var(--card);border:1px solid var(--line);padding:.25cqh .9cqw;border-radius:999px}
-  .lg .dot{width:1.1cqh;height:1.1cqh;border-radius:.3cqh;display:inline-block}
+  .lg .dot{width:1cqh;height:1cqh;border-radius:.3cqh}
   .lg .dot.zh{background:var(--zh)} .lg .dot.rrx{background:var(--rrx)}
 
-  /* ---- Feed (left): name → FORMULATION (hero) → lot·date ---- */
-  .feed{flex:1;min-height:0;display:flex;flex-direction:column;gap:.9cqh;overflow:hidden;padding-top:.6cqh}
-  .divider{display:flex;align-items:center;gap:1cqw;color:var(--meta2);font-size:1.3cqh;
-    font-weight:700;letter-spacing:.12em;margin:.4cqh 0 .1cqh}
-  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
-  .row{flex:1;min-height:0;background:var(--card);border-radius:1.3cqh;
-    display:grid;grid-template-columns:.8cqw 6cqh 1fr auto;align-items:center;gap:1.5cqw;
-    padding:1.15cqh 1.7cqw;border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,40,90,.04);position:relative}
-  .row .edge{width:.8cqw;height:100%;border-radius:.6cqh;background:var(--zh)}
+  .feed{flex:1;min-height:0;display:flex;flex-direction:column;gap:.85cqh;overflow:hidden}
+  .row{flex:1;min-height:0;background:var(--card);border-radius:1.2cqh;
+    display:grid;grid-template-columns:.7cqw 5.4cqh 1fr auto;align-items:center;gap:1.4cqw;
+    padding:1cqh 1.6cqw;border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,40,90,.04);position:relative}
+  .row .edge{width:.7cqw;height:100%;border-radius:.6cqh;background:var(--zh)}
   .row.rrx .edge{background:var(--rrx)}
-  .row.old{opacity:.62}
-  .row.fresh::after{content:"NEW";position:absolute;top:-.3cqh;left:1.6cqw;z-index:2;
-    font-size:1cqh;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--orange);
-    padding:.15cqh .7cqw;border-radius:.5cqh;box-shadow:0 .2cqh .6cqh -.1cqh rgba(250,102,9,.5)}
-  .ava{width:6cqh;height:6cqh;border-radius:50%;background:var(--navy);color:#fff;
-    display:grid;place-items:center;font-size:1.9cqh;font-weight:700;flex:none;position:relative;overflow:hidden}
+  .row.empty{display:flex;align-items:center;justify-content:center;color:var(--meta);font-size:2cqh;font-weight:700}
+  .row.fresh::after{content:"NEW";position:absolute;top:-.3cqh;left:1.4cqw;z-index:2;
+    font-size:.95cqh;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--orange);
+    padding:.15cqh .7cqw;border-radius:.5cqh}
+  .ava{width:5.4cqh;height:5.4cqh;border-radius:50%;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-size:1.7cqh;font-weight:700;flex:none;position:relative;overflow:hidden}
   .ava i{font-style:normal}
-  .ava.pair{font-size:1.5cqh}
+  .ava.pair{font-size:1.4cqh}
   .ava.hasimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
   .mid{min-width:0}
-  .mid .nm{font-size:1.7cqh;font-weight:700;color:var(--meta);line-height:1;letter-spacing:.01em;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mid .what{font-size:2.9cqh;font-weight:800;color:var(--ink);line-height:1.05;margin-top:.35cqh;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mid .mt{font-size:1.3cqh;color:var(--meta2);margin-top:.45cqh;font-weight:500;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .right{display:flex;flex-direction:column;align-items:flex-end;gap:.7cqh;flex:none}
-  .cnt{font-size:2.2cqh;font-weight:800;color:var(--navy);line-height:1;white-space:nowrap}
-  .cnt u{font-size:1.1cqh;color:var(--meta2);letter-spacing:.08em;font-weight:600;text-decoration:none;margin-left:.4cqw}
-  .pill{border-radius:999px;padding:.4cqh 1cqw;font-size:1.35cqh;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+  .mid .nm{font-size:1.5cqh;font-weight:700;color:var(--meta);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mid .what{font-size:2.6cqh;font-weight:800;color:var(--ink);line-height:1.05;margin-top:.3cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mid .mt{font-size:1.2cqh;color:var(--meta2);margin-top:.4cqh;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .right{display:flex;flex-direction:column;align-items:flex-end;gap:.6cqh;flex:none}
+  .cnt{font-size:2cqh;font-weight:800;color:var(--navy);line-height:1;white-space:nowrap}
+  .cnt u{font-size:1cqh;color:var(--meta2);letter-spacing:.08em;font-weight:600;text-decoration:none;margin-left:.4cqw}
+  .pill{border-radius:999px;padding:.35cqh 1cqw;font-size:1.25cqh;font-weight:700;white-space:nowrap}
   .pill.good{background:var(--rel-bg);color:var(--rel-ink)}
   .pill.active{background:var(--navy);color:#fff}
   .pill.warn{background:var(--warn-bg);color:var(--warn-ink)}
   .pill.idle{background:var(--card-2);color:var(--meta)}
 
-  /* ---- Right rail ---- */
   .col-side{overflow:hidden}
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2cqw;margin-bottom:1.6cqh}
-  .tile{background:var(--card);border:1px solid var(--line);border-radius:1.3cqh;
-    padding:1.3cqh 1.2cqw;border-top:.5cqh solid var(--navy)}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1cqw;margin-bottom:1.3cqh}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:1.2cqh;padding:1.1cqh 1cqw;border-top:.5cqh solid var(--navy)}
   .tile.accent{border-top-color:var(--orange)}
-  .tile .n{font-size:3.4cqh;font-weight:800;color:var(--navy);line-height:1}
+  .tile .n{font-size:3cqh;font-weight:800;color:var(--navy);line-height:1}
   .tile.accent .n{color:var(--orange-ink)}
-  .tile .l{font-size:1.15cqh;color:var(--meta2);letter-spacing:.07em;font-weight:700;margin-top:.5cqh;
-    text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .l{font-size:1.05cqh;color:var(--meta2);letter-spacing:.06em;font-weight:700;margin-top:.45cqh;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* ---- "Today so far" readout (computed from the feed; honest empty state) ---- */
-  .today{display:flex;align-items:center;justify-content:space-between;gap:1.2cqw;
-    background:linear-gradient(120deg,#fff,#f3f7fc);border:1px solid var(--line);
-    border-left:.6cqh solid var(--orange);border-radius:1.3cqh;padding:1.3cqh 1.5cqw;margin-bottom:1.2cqh}
-  .today .t-ey{font-size:1.1cqh;letter-spacing:.12em;font-weight:700;color:var(--meta2);text-transform:uppercase}
-  .today .t-n{font-size:3.6cqh;font-weight:800;color:var(--orange-ink);line-height:1;margin-top:.35cqh}
-  .today .t-n span{font-size:1.4cqh;color:var(--meta);font-weight:600;letter-spacing:.02em}
-  .today .t-rest{font-size:1.7cqh;color:var(--meta);font-weight:600;margin-top:.5cqh}
-  .today .t-r{display:flex;gap:1.6cqw;text-align:right}
-  .today .t-r div{display:flex;flex-direction:column}
-  .today .t-r b{font-size:2cqh;font-weight:800;color:var(--navy);line-height:1}
-  .today .t-r span{font-size:1cqh;color:var(--meta2);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:.35cqh}
+  .totals{background:var(--card);border:1px solid var(--line);border-radius:1.4cqh;padding:1.3cqh 1.4cqw;flex:1;min-height:0;display:flex;flex-direction:column}
+  .totals h2{font-size:1.9cqh;margin-bottom:.2cqh}
+  .totals h2 small{font-size:1.25cqh;color:var(--meta);font-weight:500}
+  .totals .src{font-size:1.1cqh;color:var(--meta2);font-weight:600;margin-bottom:.8cqh}
+  table.tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  table.tt th{font-size:1.1cqh;color:var(--meta2);font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:right;padding:.4cqh .4cqw;border-bottom:1px solid var(--line)}
+  table.tt th:first-child{text-align:left}
+  table.tt td{font-size:1.5cqh;font-weight:700;color:var(--ink);text-align:right;padding:.62cqh .4cqw;border-bottom:1px solid var(--line-2)}
+  table.tt td:first-child{text-align:left;color:var(--ink)}
+  table.tt td .d{display:inline-block;width:.9cqh;height:.9cqh;border-radius:.25cqh;margin-right:.5cqw;vertical-align:middle}
+  table.tt td .d.zh{background:var(--zh)} table.tt td .d.rrx{background:var(--rrx)}
+  table.tt tr.tot td{border-bottom:none;border-top:2px solid var(--line);font-size:1.6cqh;font-weight:900;color:var(--navy);padding-top:.8cqh}
 
-  .board-card{background:var(--card);border:1px solid var(--line);border-radius:1.5cqh;padding:1.6cqh 1.6cqw}
-  .board-card h2{font-size:2cqh;margin-bottom:.4cqh}
-  .lead{display:flex;align-items:center;gap:1.2cqw;padding:1cqh 0}
-  .lead+.lead{border-top:1px solid var(--line-2)}
-  .lead .ava{width:4.6cqh;height:4.6cqh;font-size:1.5cqh}
-  .lead .ld-main{flex:1;min-width:0}
-  .lead .ld-top{display:flex;justify-content:space-between;align-items:baseline;gap:1cqw;margin-bottom:.6cqh}
-  .lead .ld-nm{font-size:1.75cqh;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lead .ld-ct{font-size:1.5cqh;color:var(--meta);font-weight:600;flex:none}
-  .lead .track{height:1.1cqh;border-radius:999px;background:var(--line-2);overflow:hidden}
-  .lead .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8ea3c4,#5b7bab)}
-
-  /* ---- "On the press now" callout — fills the lower-right with the live active press;
-         falls back to the last batch off the press (muted) when nothing is running. ---- */
-  .now{margin-top:1.4cqh;border-radius:1.5cqh;padding:1.5cqh 1.6cqw;display:flex;align-items:center;gap:1.4cqw}
-  .now.live{background:linear-gradient(120deg,#003f82,#2f6bc4);color:#fff}
-  .now.rest{background:var(--card);border:1px solid var(--line);color:var(--ink)}
-  .now .ava{width:5.5cqh;height:5.5cqh;font-size:1.8cqh;font-weight:800}
-  .now.live .ava{background:#fff;color:var(--navy)}
-  .now .ey{font-size:1.25cqh;letter-spacing:.14em;font-weight:700;text-transform:uppercase}
-  .now.live .ey{color:#bcd4f2}
-  .now.rest .ey{color:var(--meta2)}
-  .now .nn{font-size:2.4cqh;font-weight:800;line-height:1.1;margin-top:.3cqh;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .now .ww{font-size:1.6cqh;margin-top:.3cqh;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .now.live .ww{color:#d6e6fb}
-  .now.rest .ww{color:var(--meta)}
-  .now .nmid{min-width:0}
-  .now .pulse{margin-left:auto;display:flex;align-items:center;gap:.7cqw;font-size:1.3cqh;font-weight:700;flex:none}
-  .now.live .pulse{color:#cfe6ff}
-  .now.rest .pulse{color:var(--rel-ink)}
-  .now .pulse .dot{width:1.2cqh;height:1.2cqh;border-radius:50%;flex:none}
-  .now.live .pulse .dot{background:#49d17f;box-shadow:0 0 0 .35cqh rgba(73,209,127,.35);animation:bp 1.6s infinite}
-  .now.rest .pulse .dot{background:var(--rel-ink)}
+  .foot{font-size:1.1cqh;color:var(--meta2);font-weight:600;margin-top:auto;padding-top:.9cqh;display:flex;gap:1.2cqw;align-items:center}
+  .foot .sg{display:inline-flex;align-items:center;gap:.4cqw;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:.25cqh .8cqw;color:var(--rel-ink);font-weight:800}
 
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -178,9 +152,7 @@
 <body>
 <div class="screen">
   <header class="band">
-    <div class="brand">
-      <div class="logo"><svg role="img" aria-label="ZipHealth" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 40"><path d="M20.502 36.303c-9.012 0-16.32-7.298-16.32-16.303S11.49 3.697 20.502 3.697 36.822 10.995 36.822 20s-7.308 16.303-16.32 16.303M20.359 0C9.302 0 .335 8.953.335 20s8.967 20 20.024 20 20.025-8.953 20.025-20S31.417 0 20.359 0"/><path d="M32.084 16.532v6.936H23.83v8.257h-6.935v-8.257H8.637v-6.936h8.258V8.275h6.936v8.257zM47.36 25.854l9.52-11.384H48.11v-3.28h13.968v3.081l-9.52 11.385h9.767v3.283H47.361zM64.088 16.087h3.53v12.852h-3.53zm3.53-1.99h-3.53V11.19h3.53zM84.672 11.19h3.903V18h7.186v-6.81h3.903v17.746H95.76V21.28h-7.186v7.656h-3.903zM110.623 21.134c-.323-1.788-1.092-2.734-2.81-2.734-2.236 0-2.883 1.74-2.932 2.734zm-5.742 2.236c.101 2.237 1.193 3.256 3.158 3.256 1.416 0 2.56-.87 2.783-1.666h3.106c-.995 3.033-3.106 4.323-6.014 4.323-4.052 0-6.564-2.786-6.564-6.761s2.661-6.786 6.564-6.786c4.376 0 6.487 3.68 6.24 7.63h-9.273zM123.994 22.647c-.595.522-1.84.546-2.932.744-1.092.223-2.087.599-2.087 1.889s1.019 1.642 2.163 1.642c2.759 0 2.859-2.188 2.859-2.957v-1.318zm-8.153-2.609c.198-3.304 3.155-4.299 6.038-4.299 2.56 0 5.642.57 5.642 3.656v6.685c0 1.169.125 2.337.449 2.859h-3.579a5 5 0 0 1-.247-1.242c-1.12 1.169-2.759 1.59-4.324 1.59-2.435 0-4.376-1.217-4.376-3.854 0-2.908 2.188-3.604 4.376-3.903 2.164-.323 4.177-.247 4.177-1.69 0-1.517-1.043-1.74-2.285-1.74-1.342 0-2.212.547-2.337 1.938zM133.142 11.19h-3.531v17.746h3.531zM140.147 16.087h2.584v2.362h-2.584v6.365c0 1.193.299 1.492 1.492 1.492.372 0 .72-.024 1.092-.1v2.757c-.598.101-1.367.126-2.062.126-2.164 0-4.052-.498-4.052-3.058V18.45h-2.14v-2.362h2.14v-3.854h3.53zM144.175 11.19h3.53v6.685h.077c.894-1.44 2.435-2.136 3.753-2.136 3.753 0 4.699 2.111 4.699 5.294v7.903h-3.531v-7.26c0-2.11-.622-3.158-2.26-3.158-1.913 0-2.734 1.068-2.734 3.68v6.738h-3.531V11.19zM78.015 25.45q-.763 1.067-2.084 1.068c-.95 0-1.676-.355-2.187-1.068q-.762-.964-.762-2.893-.001-2.082.713-3.047.762-1.067 2.135-1.068c.915 0 1.677.355 2.188 1.067.512.714.762 1.726.762 3.047q0 1.831-.762 2.894m2.745-8.125q-.76-.913-2.06-1.398a7.4 7.4 0 0 0-2.567-.484 8.4 8.4 0 0 0-4.525 1.294q-2.083 1.295-2.083 4.849v11.297h3.457v-5.405c.407.713.95 1.235 1.628 1.576q.967.455 2.237.456c1.59 0 2.897-.644 3.913-1.93q1.528-1.983 1.527-5.18c0-2.132-.508-3.757-1.527-5.078"/></svg></div>
-    </div>
+    <div class="brand"><div class="logo"><svg role="img" aria-label="ZipHealth" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 40"><path d="M20.502 36.303c-9.012 0-16.32-7.298-16.32-16.303S11.49 3.697 20.502 3.697 36.822 10.995 36.822 20s-7.308 16.303-16.32 16.303M20.359 0C9.302 0 .335 8.953.335 20s8.967 20 20.024 20 20.025-8.953 20.025-20S31.417 0 20.359 0"/><path d="M32.084 16.532v6.936H23.83v8.257h-6.935v-8.257H8.637v-6.936h8.258V8.275h6.936v8.257zM47.36 25.854l9.52-11.384H48.11v-3.28h13.968v3.081l-9.52 11.385h9.767v3.283H47.361zM64.088 16.087h3.53v12.852h-3.53zm3.53-1.99h-3.53V11.19h3.53zM84.672 11.19h3.903V18h7.186v-6.81h3.903v17.746H95.76V21.28h-7.186v7.656h-3.903zM110.623 21.134c-.323-1.788-1.092-2.734-2.81-2.734-2.236 0-2.883 1.74-2.932 2.734zm-5.742 2.236c.101 2.237 1.193 3.256 3.158 3.256 1.416 0 2.56-.87 2.783-1.666h3.106c-.995 3.033-3.106 4.323-6.014 4.323-4.052 0-6.564-2.786-6.564-6.761s2.661-6.786 6.564-6.786c4.376 0 6.487 3.68 6.24 7.63h-9.273zM123.994 22.647c-.595.522-1.84.546-2.932.744-1.092.223-2.087.599-2.087 1.889s1.019 1.642 2.163 1.642c2.759 0 2.859-2.188 2.859-2.957v-1.318zm-8.153-2.609c.198-3.304 3.155-4.299 6.038-4.299 2.56 0 5.642.57 5.642 3.656v6.685c0 1.169.125 2.337.449 2.859h-3.579a5 5 0 0 1-.247-1.242c-1.12 1.169-2.759 1.59-4.324 1.59-2.435 0-4.376-1.217-4.376-3.854 0-2.908 2.188-3.604 4.376-3.903 2.164-.323 4.177-.247 4.177-1.69 0-1.517-1.043-1.74-2.285-1.74-1.342 0-2.212.547-2.337 1.938zM133.142 11.19h-3.531v17.746h3.531zM140.147 16.087h2.584v2.362h-2.584v6.365c0 1.193.299 1.492 1.492 1.492.372 0 .72-.024 1.092-.1v2.757c-.598.101-1.367.126-2.062.126-2.164 0-4.052-.498-4.052-3.058V18.45h-2.14v-2.362h2.14v-3.854h3.53zM144.175 11.19h3.53v6.685h.077c.894-1.44 2.435-2.136 3.753-2.136 3.753 0 4.699 2.111 4.699 5.294v7.903h-3.531v-7.26c0-2.11-.622-3.158-2.26-3.158-1.913 0-2.734 1.068-2.734 3.68v6.738h-3.531V11.19zM78.015 25.45q-.763 1.067-2.084 1.068c-.95 0-1.676-.355-2.187-1.068q-.762-.964-.762-2.893-.001-2.082.713-3.047.762-1.067 2.135-1.068c.915 0 1.677.355 2.188 1.067.512.714.762 1.726.762 3.047q0 1.831-.762 2.894m2.745-8.125q-.76-.913-2.06-1.398a7.4 7.4 0 0 0-2.567-.484 8.4 8.4 0 0 0-4.525 1.294q-2.083 1.295-2.083 4.849v11.297h3.457v-5.405c.407.713.95 1.235 1.628 1.576q.967.455 2.237.456c1.59 0 2.897-.644 3.913-1.93q1.528-1.983 1.527-5.18c0-2.132-.508-3.757-1.527-5.078"/></svg></div></div>
     <div class="band-title">Compounding Floor</div>
     <div class="head-r">
       <div class="clock tnum" id="clock">--:--</div>
@@ -189,97 +161,167 @@
   </header>
 
   <div class="body">
-    <section class="col col-feed">
-      <h2><span class="tick">&#9613;</span>Latest presses <small>name &rarr; what &middot; newest first</small>
-        <span class="leg">
-          <span class="lg"><span class="dot zh"></span>ZipHealth</span>
-          <span class="lg"><span class="dot rrx"></span>RocketRx</span>
-        </span>
-      </h2>
-      <div class="feed" id="feed"></div>
+    <!-- PRODUCTION STEPS (Scott's Step 1-3, live weekly counts) -->
+    <section class="pipe">
+      <div class="stage make">
+        <div class="sh"><span class="ic">&#9685;</span>Step 1 &middot; Sheets produced</div>
+        <div class="big tnum"><span id="st1n">&ndash;</span><u>this week</u></div>
+        <div class="chips" id="st1c"></div>
+      </div>
+      <div class="stage done">
+        <div class="sh"><span class="ic">&#9685;</span>Step 2 &middot; Powder mixed</div>
+        <div class="big tnum"><span id="st2n">&ndash;</span><u>this week</u></div>
+        <div class="chips" id="st2c"></div>
+      </div>
+      <div class="stage press">
+        <div class="sh"><span class="ic">&#9632;</span>Step 3 &middot; Tablets pressed</div>
+        <div class="big tnum"><span id="st3n">&ndash;</span><u>this week</u></div>
+        <div class="chips" id="st3c"></div>
+      </div>
+      <div class="arrow" style="left:calc(100%/3.15 - .5cqw)">&#10142;</div>
+      <div class="arrow" style="left:calc(100%/1.78 - .5cqw)">&#10142;</div>
     </section>
 
-    <section class="col col-side">
-      <div class="today" id="today"></div>
-      <div class="tiles" id="kpis"></div>
-      <div class="board-card">
-        <h2>Who&rsquo;s pressing <small id="weekNote">this week</small></h2>
-        <div id="lead"></div>
-      </div>
-      <div id="nowSlot"></div>
-    </section>
+    <!-- PRESSES + TOTALS -->
+    <div class="lower">
+      <section class="col">
+        <h2><span class="tick">&#9613;</span>Latest presses <small>pressed &amp; released</small>
+          <span class="leg"><span class="lg"><span class="dot zh"></span>ZipHealth</span><span class="lg"><span class="dot rrx"></span>RocketRx</span></span>
+        </h2>
+        <div class="feed" id="feed"></div>
+      </section>
+
+      <section class="col col-side">
+        <div class="tiles">
+          <div class="tile accent"><div class="n tnum" id="kpiTablets">&ndash;</div><div class="l">Tablets &middot; wk</div></div>
+          <div class="tile"><div class="n tnum" id="kpiBatches">&ndash;</div><div class="l">Batches done</div></div>
+          <div class="tile"><div class="n tnum" id="kpiPressers">&ndash;</div><div class="l">Pressers</div></div>
+        </div>
+        <div class="totals">
+          <h2>Weekly totals <small id="ttWk"></small></h2>
+          <div class="src">From Scott&rsquo;s Summary Dashboard &middot; batches planned vs made</div>
+          <table class="tt">
+            <thead><tr><th>Formulation</th><th>Planned</th><th>Done</th><th>Tablets</th></tr></thead>
+            <tbody id="ttBody"></tbody>
+          </table>
+          <div class="foot"><span class="sg">&#10003; Sage</span><span id="foot">Loading&hellip;</span></div>
+        </div>
+      </section>
+    </div>
   </div>
 </div>
 
 <script>
 "use strict";
 /* =======================================================================
-   DATA SOURCE
-   Live board: ORBIT_FEED_BASE is the read-only (access:ANYONE) /exec URL and
-   the board polls ?feed=activity every REFRESH_MS. If it is blank it renders
-   the SNAPSHOT below (real rows copied from the Tablet Tracker) so the design
-   can be signed off. The render code is identical either way — only the source
-   swaps. =======================================================================*/
+   DATA SOURCE — the read-only (access:ANYONE) Orbit /exec deployment.
+   Two feeds, both sourced from Sage + Scott's trackers:
+     ?feed=summary  (CSV)  — Summary Dashboard: per-formulation Planned, Done,
+                             Tablets, and Scott's Step 1/2/3 counts.
+     ?feed=activity (JSON) — Tablet Tracker press log: who pressed what.
+   The render is identical whether a feed is reachable or not; a failed feed
+   keeps the last good panel and the sync pill flips. No sample data.
+   ======================================================================= */
 var ORBIT_FEED_BASE = "https://script.google.com/macros/s/AKfycbxZDoOvQnM42r33K6L6WL4foQxfwpLs9GFIU0hF0Esi-bP6CR0trrDEhD2isO0dtJrU/exec";
-var FEED = ORBIT_FEED_BASE ? ORBIT_FEED_BASE + "?feed=activity" : "";
-var REFRESH_MS = 2 * 60 * 1000;                 // poll every 2 min
-var FEED_ROWS  = 7;                             // how many presses to show in the feed
-
-/* Real snapshot — week 202639 (newest visible rows), copied from the sheet. */
-var SNAPSHOT = {
-  week: "202639",
-  rows: [
-    {form:"RRX S20/T20", lot:"09162026@4", by:"CW",    tablets:10349, status:"Released", date:"09/24/2026", week:"202639"},
-    {form:"RRX S20/T5",  lot:"09162026@1", by:"CW",    tablets:9447,  status:"Released", date:"09/23/2026", week:"202639"},
-    {form:"RRX S90/T5",  lot:"09172026@7", by:"CW",    tablets:7710,  status:"Released", date:"09/23/2026", week:"202639"},
-    {form:"RRX S20/T5",  lot:"09212026@5", by:"CW",    tablets:11765, status:"Released", date:"09/22/2026", week:"202639"},
-    {form:"ZH S20/T20",  lot:"09162026@3", by:"",      tablets:10100, status:"Released", date:"09/22/2026", week:"202639"},
-    {form:"RRX S90/T5",  lot:"09172026@2", by:"NN/CW", tablets:7802,  status:"Released", date:"09/22/2026", week:"202639"},
-    {form:"RRX S20/T5",  lot:"09212026@4", by:"CW",    tablets:11512, status:"Released", date:"09/21/2026", week:"202639"},
-    {form:"RRX S90/T5",  lot:"09142026@2", by:"RM",    tablets:7605,  status:"Released", date:"09/21/2026", week:"202638"},
-    {form:"ZH S90/T5",   lot:"09172026@8", by:"CW",    tablets:7173,  status:"Released", date:"09/21/2026", week:"202638"},
-    {form:"ZH S90/T5",   lot:"09172026@3", by:"CW",    tablets:8075,  status:"Released", date:"09/21/2026", week:"202638"}
-  ]
-};
+var SUM_FEED = ORBIT_FEED_BASE + "?feed=summary";
+var ACT_FEED = ORBIT_FEED_BASE + "?feed=activity";
+var REFRESH_MS = 2 * 60 * 1000;   // poll both feeds every 2 min
+var FEED_ROWS  = 4;               // presses shown in the lower-left feed
 
 // ---------- helpers ----------
-function brandOf(form){var t=String(form||"").toUpperCase();return t.indexOf("RRX")===0?"rrx":"zh";}
-function strengthOf(form){var m=String(form||"").toUpperCase().replace(/[\s]/g,"").match(/S(\d+)\/?T(\d+)/);return m?(parseInt(m[1],10)+"/"+parseInt(m[2],10)):String(form||"");}
+function brandOf(form){var t=String(form||"").toUpperCase();return t.indexOf("RRX")>-1&&t.indexOf("ZH")===-1?"rrx":(t.indexOf("RRX")===0?"rrx":"zh");}
+function strengthOf(form){var m=String(form||"").toUpperCase().replace(/\s/g,"").match(/S(\d+)\/?T(\d+)/);return m?(parseInt(m[1],10)+"/"+parseInt(m[2],10)):String(form||"");}
 function brandName(b){return b==="rrx"?"RocketRx":"ZipHealth";}
+function brandShort(b){return b==="rrx"?"RRX":"ZH";}
+function num(v){var n=parseFloat(String(v==null?"":v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:0;}
 function fmt(n){return isFinite(n)?Math.round(n).toLocaleString("en-US"):"—";}
+function kAbbr(n){n=Math.round(num(n));if(n>=100000)return Math.round(n/1000)+"k";if(n>=1000)return (n/1000).toFixed(1).replace(/\.0$/,"")+"k";return String(n);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
-/* Presser codes → people. Only confirmed names here; unknown/former codes (RM, NN)
-   fall through to the raw code shown as a name badge, never a wrong face. */
+
 var NAMES={CW:"Chris Wylie",SK:"Svetlana Kuznetsova",AM:"Astri Madrid",AD:"Anastasiia Demchenko",TM:"Tyler Malcolm",HHO:"Hilda Odias"};
-var AVATARS={};               // Slack photo URL per code — filled by the live feed from Orbit's Staff sheet; blank in preview
+var AVATARS={};
 function codes(by){return String(by||"").split(/\s*[\/,&]\s*/).map(function(p){return p.trim();}).filter(Boolean);}
 function isPair(by){return codes(by).length>1;}
 function nameOf(by){var cs=codes(by);if(!cs.length)return"Unassigned";return cs.map(function(c){return NAMES[c.toUpperCase()]||c;}).join(" & ");}
 function badgeText(by){var cs=codes(by);if(!cs.length)return"?";var c=cs[0].toUpperCase();if(NAMES[c]){var p=NAMES[c].split(/\s+/);return((p[0]||"")[0]+((p[1]||"")[0]||"")).toUpperCase();}return c.slice(0,2);}
 function badgeFrom(name,by){var n=String(name||"").trim();if(n&&n.toUpperCase()!==String(by||"").toUpperCase()){var p=n.split(/\s+/);return((p[0]||"")[0]+((p[1]||"")[0]||"")).toUpperCase();}return badgeText(by);}
-/* A row/presser's display name + photo: the live feed supplies name + avatar; in preview we fall back
-   to the local NAMES map and a badge (remote photos can't load in the claude.ai preview anyway). */
 function personOf(r){return {name:(r.name||nameOf(r.by)),avatar:(r.avatar||AVATARS[(codes(r.by)[0]||"").toUpperCase()]||"")};}
 function avatarHtml(url,name,by,cls){
   var fb=esc(badgeFrom(name,by)),pair=isPair(by)?" pair":"";
   if(url) return '<span class="'+cls+' hasimg'+pair+'"><i>'+fb+'</i><img src="'+esc(url)+'" alt="'+esc(name)+'" onerror="this.remove()"></span>';
   return '<span class="'+cls+pair+'"><i>'+fb+'</i></span>';
 }
-function statusCls(s){var t=String(s||"").toLowerCase();if(/release|done|complete/.test(t))return"good";if(/hold|pause|issue|reject|fail/.test(t))return"warn";if(/press|progress|wip|active|running/.test(t))return"active";return"idle";}
+function statusCls(s){var t=String(s||"").toLowerCase();if(/release|done|complete/.test(t))return"good";if(/hold|pause|issue|reject|fail|quarantine/.test(t))return"warn";if(/press|progress|wip|active|running/.test(t))return"active";return"idle";}
 function shortDate(d){var s=String(d||"").trim();if(!s)return"";var m=s.match(/(\d{1,2})\/(\d{1,2})/);if(m){var mo=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(m[1],10)]||m[1];return mo+" "+parseInt(m[2],10);}var dt=new Date(s);if(!isNaN(dt.getTime()))return dt.toLocaleDateString("en-US",{month:"short",day:"numeric"});return esc(s);}
 function thisWeek(r,wk){return !r.week||!wk||String(r.week)===String(wk);}
 
-// ---------- render ----------
+// ---------- summary CSV parse ----------
+// Columns after the formulation name (Summary Dashboard B:I):
+//   planned, done, tablets, inProgBatches, inProgTablets, sheets, powder, press
+function parseSummary(csv){
+  var lines=String(csv||"").split(/\r?\n/).filter(function(l){return l.trim()!=="";});
+  var weekLabel="",rows=[],total=null;
+  lines.forEach(function(line){
+    var c=line.split(",");
+    var head=String(c[0]||"").trim();
+    if(/^select week/i.test(head)){weekLabel=String(c[1]||"").trim();return;}
+    if(!head||/^formulation/i.test(head))return;
+    var rec={form:head,planned:num(c[1]),done:num(c[2]),tablets:num(c[3]),
+             inProgBatches:num(c[4]),inProgTablets:num(c[5]),
+             sheets:num(c[6]),powder:num(c[7]),press:num(c[8])};
+    if(/^total$/i.test(head)){total=rec;return;}
+    rows.push(rec);
+  });
+  if(!total){ // derive a total if the sheet didn't emit one
+    total={form:"Total",planned:0,done:0,tablets:0,sheets:0,powder:0,press:0};
+    rows.forEach(function(r){total.planned+=r.planned;total.done+=r.done;total.tablets+=r.tablets;total.sheets+=r.sheets;total.powder+=r.powder;total.press+=r.press;});
+  }
+  return {weekLabel:weekLabel,rows:rows,total:total};
+}
+
+// ---------- render: pipeline (Scott's 3 steps) ----------
+function stageChips(rows,key){
+  var items=rows.filter(function(r){return r[key]>0;});
+  if(!items.length)return '<span class="chip empty">None logged yet</span>';
+  return items.map(function(r){
+    var b=brandOf(r.form),x=r[key];
+    return '<span class="chip"><span class="d '+b+'"></span>'+brandShort(b)+' <b>'+esc(strengthOf(r.form))+'</b>'+(x>1?' &times;'+x:'')+'</span>';
+  }).join("");
+}
+function renderPipe(sum){
+  var t=sum.total||{};
+  document.getElementById("st1n").textContent=fmt(t.sheets);
+  document.getElementById("st2n").textContent=fmt(t.powder);
+  document.getElementById("st3n").textContent=fmt(t.press);
+  document.getElementById("st1c").innerHTML=stageChips(sum.rows,"sheets");
+  document.getElementById("st2c").innerHTML=stageChips(sum.rows,"powder");
+  document.getElementById("st3c").innerHTML=stageChips(sum.rows,"press");
+}
+
+// ---------- render: weekly totals table + tiles ----------
+function renderTotals(sum){
+  var wk=sum.weekLabel?(" · "+sum.weekLabel):"";
+  document.getElementById("ttWk").textContent=wk;
+  var body=sum.rows.map(function(r){
+    var b=brandOf(r.form);
+    return '<tr><td><span class="d '+b+'"></span>'+brandShort(b)+" "+esc(strengthOf(r.form))+"</td>"
+      +"<td>"+fmt(r.planned)+"</td><td>"+fmt(r.done)+"</td><td>"+fmt(r.tablets)+"</td></tr>";
+  }).join("");
+  var t=sum.total;
+  body+='<tr class="tot"><td>Total</td><td>'+fmt(t.planned)+"</td><td>"+fmt(t.done)+"</td><td>"+fmt(t.tablets)+"</td></tr>";
+  document.getElementById("ttBody").innerHTML=body;
+  document.getElementById("kpiTablets").textContent=kAbbr(t.tablets);
+  document.getElementById("kpiBatches").textContent=fmt(t.done);
+}
+
+// ---------- render: presses feed (activity) ----------
 function renderFeed(rows,wk){
   var host=document.getElementById("feed");
-  var show=rows.slice(0,FEED_ROWS);
-  if(!show.length){host.innerHTML='<div class="row"><div class="mid"><div class="what" style="font-size:2cqh;color:var(--meta)">No presses logged yet today.</div></div></div>';return;}
-  var dividerShown=false;
+  var show=(rows||[]).slice(0,FEED_ROWS);
+  if(!show.length){host.innerHTML='<div class="row empty">No presses logged yet this week.</div>';return;}
   host.innerHTML=show.map(function(r,i){
-    var b=brandOf(r.form),sc=statusCls(r.status),p=personOf(r),older=!thisWeek(r,wk);
-    var pre="";
-    if(older&&!dividerShown){pre='<div class="divider">EARLIER</div>';dividerShown=true;}
-    return pre+'<div class="row '+b+(i===0?' fresh':'')+(older?' old':'')+'">'
+    var b=brandOf(r.form),sc=statusCls(r.status),p=personOf(r);
+    return '<div class="row '+b+(i===0?' fresh':'')+'">'
       +'<div class="edge"></div>'
       +avatarHtml(p.avatar,p.name,r.by,'ava')
       +'<div class="mid">'
@@ -294,93 +336,50 @@ function renderFeed(rows,wk){
       +'</div>';
   }).join("");
 }
-function renderTally(data){
-  var wk=data.week;
-  var rows=(data.rows||[]).filter(function(r){return !r.week||!wk||String(r.week)===String(wk);});
-  var tablets=0,pressers={};
-  rows.forEach(function(r){
-    tablets+=isFinite(r.tablets)?r.tablets:0;
-    var p=personOf(r),who=String(r.by||"").trim()||"__un";
-    if(!pressers[who])pressers[who]={batches:0,tablets:0,name:(who==="__un"?"Unassigned":p.name),avatar:p.avatar,by:r.by||""};
-    pressers[who].batches++;pressers[who].tablets+=isFinite(r.tablets)?r.tablets:0;
-    if(!pressers[who].avatar&&p.avatar)pressers[who].avatar=p.avatar;
-  });
-  document.getElementById("weekNote").textContent=wk?("week "+wk):"this week";
-  document.getElementById("kpis").innerHTML=
-     '<div class="tile accent"><div class="n tnum">'+fmt(tablets)+'</div><div class="l">Tablets &middot; this week</div></div>'
-    +'<div class="tile"><div class="n tnum">'+rows.length+'</div><div class="l">Batches</div></div>'
-    +'<div class="tile"><div class="n tnum">'+Object.keys(pressers).length+'</div><div class="l">Pressers</div></div>';
-
-  var board=Object.keys(pressers).map(function(k){var v=pressers[k];return {b:v.batches,t:v.tablets,name:v.name,avatar:v.avatar,by:v.by};})
-    .sort(function(a,b){return b.b-a.b||b.t-a.t;});
-  var max=board.reduce(function(m,x){return Math.max(m,x.b);},1);
-  document.getElementById("lead").innerHTML=board.map(function(x){
-    var pct=Math.max(8,Math.round(x.b/max*100));
-    return '<div class="lead">'+avatarHtml(x.avatar,x.name,x.by,'ava')
-      +'<div class="ld-main"><div class="ld-top"><span class="ld-nm">'+esc(x.name)+'</span>'
-        +'<span class="ld-ct tnum">'+fmt(x.t)+' tablets &middot; '+x.b+' batch'+(x.b===1?'':'es')+'</span></div>'
-        +'<div class="track"><div class="fill" style="width:'+pct+'%"></div></div></div>'
-      +'</div>';
-  }).join("");
+function renderPressers(data){
+  var wk=data.week,rows=(data.rows||[]).filter(function(r){return thisWeek(r,wk);});
+  var pressers={};
+  rows.forEach(function(r){var who=String(r.by||"").trim();if(who)pressers[who.toLowerCase()]=1;});
+  document.getElementById("kpiPressers").textContent=Object.keys(pressers).length||"—";
 }
-function renderNow(rows){
-  var host=document.getElementById("nowSlot");
-  if(!rows||!rows.length){host.innerHTML="";return;}
-  var active=null;
-  for(var i=0;i<rows.length;i++){if(statusCls(rows[i].status)==="active"){active=rows[i];break;}}
-  var live=!!active,r=active||rows[0],b=brandOf(r.form),p=personOf(r);
-  host.innerHTML='<div class="now '+(live?'live':'rest')+'">'
-    +avatarHtml(p.avatar,p.name,r.by,'ava')
-    +'<div class="nmid">'
-      +'<div class="ey">'+(live?'On the press now':'Last off the press')+'</div>'
-      +'<div class="nn">'+esc(p.name)+'</div>'
-      +'<div class="ww">'+brandName(b)+' &middot; '+esc(strengthOf(r.form))+' &nbsp;&middot;&nbsp; Lot '+esc(r.lot)+'</div>'
-    +'</div>'
-    +'<div class="pulse"><span class="dot"></span>'+(live?'PRESSING':'RELEASED')+'</div>'
-    +'</div>';
-}
-function isToday(d){
-  var now=new Date(),s=String(d||"").trim(),m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/),dt;
-  if(m){var yr=parseInt(m[3],10);if(yr<100)yr+=2000;dt=new Date(yr,parseInt(m[1],10)-1,parseInt(m[2],10));}
-  else{dt=new Date(s);if(isNaN(dt.getTime()))return false;}
-  return dt.getFullYear()===now.getFullYear()&&dt.getMonth()===now.getMonth()&&dt.getDate()===now.getDate();
-}
-function renderToday(rows){
-  var host=document.getElementById("today");
-  var td=(rows||[]).filter(function(r){return isToday(r.date)&&isFinite(r.tablets)&&r.tablets>0;});
-  if(!td.length){host.innerHTML='<div><div class="t-ey">Today so far</div><div class="t-rest">No presses completed yet today</div></div>';return;}
-  var tablets=0,pressers={};
-  td.forEach(function(r){tablets+=isFinite(r.tablets)?r.tablets:0;pressers[String(r.by||"").trim()||"__un"]=1;});
-  host.innerHTML='<div><div class="t-ey">Today so far</div>'
-    +'<div class="t-n tnum">'+fmt(tablets)+' <span>tablets</span></div></div>'
-    +'<div class="t-r"><div><b class="tnum">'+td.length+'</b><span>batches</span></div>'
-    +'<div><b class="tnum">'+Object.keys(pressers).length+'</b><span>pressers</span></div></div>';
-}
-function render(data){var rows=data.rows||[];renderFeed(rows,data.week);renderToday(rows);renderTally(data);renderNow(rows);}
 
 // ---------- status + clock ----------
-var live=document.getElementById("live"),syncmsg=document.getElementById("syncmsg");
-function setSync(state,msg){live.className="live "+state;syncmsg.innerHTML=msg;}
+var liveEl=document.getElementById("live"),syncmsg=document.getElementById("syncmsg");
+function setSync(state,msg){liveEl.className="live "+state;syncmsg.innerHTML=msg;}
 function tick(){try{document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){}}
 function timeStr(d){try{return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){return"";}}
 
 // ---------- fetch loop ----------
+function bust(u){return u+(u.indexOf("?")>-1?"&":"?")+"cachebust="+Date.now();}
 async function pull(){
-  if(!FEED){ render(SNAPSHOT); setSync("rest","Preview &middot; sample data"); return; }
-  setSync("load","Refreshing from the Tablet Tracker&hellip;");
+  setSync("load","Refreshing from Sage + Tablet Tracker&hellip;");
+  var okSum=false,okAct=false;
+  var res=await Promise.allSettled([fetch(bust(SUM_FEED)),fetch(bust(ACT_FEED))]);
+  // summary
   try{
-    var r=await fetch(FEED+(FEED.indexOf("?")>-1?"&":"?")+"cachebust="+Date.now());
-    if(!r.ok) throw new Error("http");
-    var data=await r.json();
-    render(data);
-    setSync("ok","Updated "+timeStr(new Date())+" &middot; refreshes every "+Math.round(REFRESH_MS/60000)+" min");
-  }catch(e){ setSync("err","Couldn’t reach the feed — showing last data."); }
+    if(res[0].status==="fulfilled"&&res[0].value.ok){
+      var sum=parseSummary(await res[0].value.text());
+      renderPipe(sum);renderTotals(sum);
+      document.getElementById("foot").innerHTML="Updated "+timeStr(new Date())+" &middot; refreshes every "+Math.round(REFRESH_MS/60000)+" min";
+      okSum=true;
+    }
+  }catch(e){}
+  // activity
+  try{
+    if(res[1].status==="fulfilled"&&res[1].value.ok){
+      var data=await res[1].value.json();
+      renderFeed(data.rows||[],data.week);renderPressers(data);
+      okAct=true;
+    }
+  }catch(e2){}
+  if(okSum&&okAct) setSync("ok","Live &middot; Sage + Tablet Tracker &middot; "+timeStr(new Date()));
+  else if(okSum||okAct) setSync("ok","Live &middot; partial update &middot; "+timeStr(new Date()));
+  else setSync("err","Couldn’t reach the feed — showing last data");
 }
 
 // ---------- boot ----------
 tick(); setInterval(tick,30000);
-pull();
-if(FEED) setInterval(pull,REFRESH_MS);
+pull(); setInterval(pull,REFRESH_MS);
 </script>
 </body>
 </html>
