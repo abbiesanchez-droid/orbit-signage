@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   /* One 16:9 screen, no scroll. Brand band on top; below, a height-filling grid:
      stock hero (3x2) on the left, production + weekly cadence on the right. The whole
@@ -49,25 +50,26 @@
     display:flex;flex-direction:column;line-height:1.3;font-feature-settings:"tnum" 1}
   .screen h1,.screen h2,.screen h3{letter-spacing:-.015em;color:var(--navy);text-wrap:balance}
 
-  /* Brand band */
-  .band{flex:none;background:var(--band);color:#fff;border-bottom:.45cqw solid var(--accent);
-    display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:1.3cqw 2.3cqw}
-  .band-l{display:flex;flex-direction:column;gap:.5cqw;min-width:0}
-  .zh-logo{height:3.3cqw;width:auto;display:block;fill:currentColor;color:#fff}
-  .band-sub{font-size:1.15cqw;font-weight:500;color:rgba(255,255,255,.82);
-    text-transform:uppercase;letter-spacing:.09em}
-  .band-r{display:flex;flex-direction:column;align-items:flex-end;gap:.55cqw;text-align:right}
-  .clock{font-weight:900;font-size:3cqw;line-height:.95;letter-spacing:-.02em;color:#fff}
-  .band-status{display:inline-flex;align-items:center;gap:.7cqw;font-size:1.05cqw;font-weight:600;
-    color:rgba(255,255,255,.92);background:rgba(255,255,255,.1);
-    border:1px solid rgba(255,255,255,.18);padding:.4cqw 1cqw;border-radius:999px}
-  .pulse{width:.95cqw;height:.95cqw;border-radius:50%;background:rgba(255,255,255,.5);flex:none}
-  .pulse.live{background:#4ade80;box-shadow:0 0 0 .3cqw rgba(74,222,128,.25)}
-  .pulse.err{background:var(--accent);box-shadow:0 0 0 .3cqw rgba(250,102,9,.28)}
-  .pulse.loading{background:var(--accent);animation:bp 1.4s ease-in-out infinite}
+  /* Brand band - shared header style (matches the activity board) */
+  .band{flex:none;background:#1a528e;color:#fff;position:relative;
+    display:flex;align-items:center;justify-content:flex-start;gap:2cqw;padding:2.4cqh 3cqw}
+  .band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.6cqh;background:var(--accent)}
+  .brand{display:flex;flex-direction:column;gap:.7cqh;min-width:0}
+  .brand .logo{display:flex;align-items:center}
+  .brand .logo svg{height:9cqh;width:auto;display:block;fill:#fff}
+  .band-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-family:"Space Grotesk","Futura",system-ui,sans-serif;font-size:3.6cqh;font-weight:600;
+    letter-spacing:.01em;color:#fff;white-space:nowrap}
+  .head-r{position:absolute;right:3cqw;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;align-items:flex-end;gap:.35cqh;text-align:right}
+  .clock{font-size:3cqh;font-weight:800;letter-spacing:.02em;line-height:1;color:#fff}
+  .live{display:inline-flex;align-items:center;gap:.7cqw;background:#13508f;border-radius:999px;
+    padding:.4cqh 1cqw;font-size:1.2cqh;font-weight:600;color:#dbe8fb}
+  .live .dot{width:1.1cqh;height:1.1cqh;border-radius:50%;background:rgba(255,255,255,.5);flex:none}
+  .live.ok .dot{background:#49d17f;box-shadow:0 0 0 .3cqh rgba(73,209,127,.3)}
+  .live.err .dot{background:var(--accent);box-shadow:0 0 0 .3cqh rgba(250,102,9,.3)}
+  .live.load .dot{background:var(--accent);animation:bp 1.4s ease-in-out infinite}
   @keyframes bp{0%,100%{opacity:.35}50%{opacity:1}}
-  .helios{font-size:.82cqw;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
-    color:rgba(255,255,255,.58)}
 
   /* Body grid */
   .body{flex:1;min-height:0;display:grid;grid-template-columns:1.62fr 1fr;gap:1.8cqw;
@@ -178,14 +180,12 @@
 <body>
 <div class="screen">
   <header class="band">
-    <div class="band-l">
-      <svg class="zh-logo" role="img" aria-label="ZipHealth" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 40"><path d="M20.502 36.303c-9.012 0-16.32-7.298-16.32-16.303S11.49 3.697 20.502 3.697 36.822 10.995 36.822 20s-7.308 16.303-16.32 16.303M20.359 0C9.302 0 .335 8.953.335 20s8.967 20 20.024 20 20.025-8.953 20.025-20S31.417 0 20.359 0"/><path d="M32.084 16.532v6.936H23.83v8.257h-6.935v-8.257H8.637v-6.936h8.258V8.275h6.936v8.257zM47.36 25.854l9.52-11.384H48.11v-3.28h13.968v3.081l-9.52 11.385h9.767v3.283H47.361zM64.088 16.087h3.53v12.852h-3.53zm3.53-1.99h-3.53V11.19h3.53zM84.672 11.19h3.903V18h7.186v-6.81h3.903v17.746H95.76V21.28h-7.186v7.656h-3.903zM110.623 21.134c-.323-1.788-1.092-2.734-2.81-2.734-2.236 0-2.883 1.74-2.932 2.734zm-5.742 2.236c.101 2.237 1.193 3.256 3.158 3.256 1.416 0 2.56-.87 2.783-1.666h3.106c-.995 3.033-3.106 4.323-6.014 4.323-4.052 0-6.564-2.786-6.564-6.761s2.661-6.786 6.564-6.786c4.376 0 6.487 3.68 6.24 7.63h-9.273zM123.994 22.647c-.595.522-1.84.546-2.932.744-1.092.223-2.087.599-2.087 1.889s1.019 1.642 2.163 1.642c2.759 0 2.859-2.188 2.859-2.957v-1.318zm-8.153-2.609c.198-3.304 3.155-4.299 6.038-4.299 2.56 0 5.642.57 5.642 3.656v6.685c0 1.169.125 2.337.449 2.859h-3.579a5 5 0 0 1-.247-1.242c-1.12 1.169-2.759 1.59-4.324 1.59-2.435 0-4.376-1.217-4.376-3.854 0-2.908 2.188-3.604 4.376-3.903 2.164-.323 4.177-.247 4.177-1.69 0-1.517-1.043-1.74-2.285-1.74-1.342 0-2.212.547-2.337 1.938zM133.142 11.19h-3.531v17.746h3.531zM140.147 16.087h2.584v2.362h-2.584v6.365c0 1.193.299 1.492 1.492 1.492.372 0 .72-.024 1.092-.1v2.757c-.598.101-1.367.126-2.062.126-2.164 0-4.052-.498-4.052-3.058V18.45h-2.14v-2.362h2.14v-3.854h3.53zM144.175 11.19h3.53v6.685h.077c.894-1.44 2.435-2.136 3.753-2.136 3.753 0 4.699 2.111 4.699 5.294v7.903h-3.531v-7.26c0-2.11-.622-3.158-2.26-3.158-1.913 0-2.734 1.068-2.734 3.68v6.738h-3.531V11.19zM78.015 25.45q-.763 1.067-2.084 1.068c-.95 0-1.676-.355-2.187-1.068q-.762-.964-.762-2.893-.001-2.082.713-3.047.762-1.067 2.135-1.068c.915 0 1.677.355 2.188 1.067.512.714.762 1.726.762 3.047q0 1.831-.762 2.894m2.745-8.125q-.76-.913-2.06-1.398a7.4 7.4 0 0 0-2.567-.484 8.4 8.4 0 0 0-4.525 1.294q-2.083 1.295-2.083 4.849v11.297h3.457v-5.405c.407.713.95 1.235 1.628 1.576q.967.455 2.237.456c1.59 0 2.897-.644 3.913-1.93q1.528-1.983 1.527-5.18c0-2.132-.508-3.757-1.527-5.078"/></svg>
-      <div class="band-sub">Chewable&nbsp;ED Production &middot; US Non-Sterile Lab</div>
-    </div>
-    <div class="band-r">
+    <div class="brand"><div class="logo">
+      <svg role="img" aria-label="ZipHealth" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 40"><path d="M20.502 36.303c-9.012 0-16.32-7.298-16.32-16.303S11.49 3.697 20.502 3.697 36.822 10.995 36.822 20s-7.308 16.303-16.32 16.303M20.359 0C9.302 0 .335 8.953.335 20s8.967 20 20.024 20 20.025-8.953 20.025-20S31.417 0 20.359 0"/><path d="M32.084 16.532v6.936H23.83v8.257h-6.935v-8.257H8.637v-6.936h8.258V8.275h6.936v8.257zM47.36 25.854l9.52-11.384H48.11v-3.28h13.968v3.081l-9.52 11.385h9.767v3.283H47.361zM64.088 16.087h3.53v12.852h-3.53zm3.53-1.99h-3.53V11.19h3.53zM84.672 11.19h3.903V18h7.186v-6.81h3.903v17.746H95.76V21.28h-7.186v7.656h-3.903zM110.623 21.134c-.323-1.788-1.092-2.734-2.81-2.734-2.236 0-2.883 1.74-2.932 2.734zm-5.742 2.236c.101 2.237 1.193 3.256 3.158 3.256 1.416 0 2.56-.87 2.783-1.666h3.106c-.995 3.033-3.106 4.323-6.014 4.323-4.052 0-6.564-2.786-6.564-6.761s2.661-6.786 6.564-6.786c4.376 0 6.487 3.68 6.24 7.63h-9.273zM123.994 22.647c-.595.522-1.84.546-2.932.744-1.092.223-2.087.599-2.087 1.889s1.019 1.642 2.163 1.642c2.759 0 2.859-2.188 2.859-2.957v-1.318zm-8.153-2.609c.198-3.304 3.155-4.299 6.038-4.299 2.56 0 5.642.57 5.642 3.656v6.685c0 1.169.125 2.337.449 2.859h-3.579a5 5 0 0 1-.247-1.242c-1.12 1.169-2.759 1.59-4.324 1.59-2.435 0-4.376-1.217-4.376-3.854 0-2.908 2.188-3.604 4.376-3.903 2.164-.323 4.177-.247 4.177-1.69 0-1.517-1.043-1.74-2.285-1.74-1.342 0-2.212.547-2.337 1.938zM133.142 11.19h-3.531v17.746h3.531zM140.147 16.087h2.584v2.362h-2.584v6.365c0 1.193.299 1.492 1.492 1.492.372 0 .72-.024 1.092-.1v2.757c-.598.101-1.367.126-2.062.126-2.164 0-4.052-.498-4.052-3.058V18.45h-2.14v-2.362h2.14v-3.854h3.53zM144.175 11.19h3.53v6.685h.077c.894-1.44 2.435-2.136 3.753-2.136 3.753 0 4.699 2.111 4.699 5.294v7.903h-3.531v-7.26c0-2.11-.622-3.158-2.26-3.158-1.913 0-2.734 1.068-2.734 3.68v6.738h-3.531V11.19zM78.015 25.45q-.763 1.067-2.084 1.068c-.95 0-1.676-.355-2.187-1.068q-.762-.964-.762-2.893-.001-2.082.713-3.047.762-1.067 2.135-1.068c.915 0 1.677.355 2.188 1.067.512.714.762 1.726.762 3.047q0 1.831-.762 2.894m2.745-8.125q-.76-.913-2.06-1.398a7.4 7.4 0 0 0-2.567-.484 8.4 8.4 0 0 0-4.525 1.294q-2.083 1.295-2.083 4.849v11.297h3.457v-5.405c.407.713.95 1.235 1.628 1.576q.967.455 2.237.456c1.59 0 2.897-.644 3.913-1.93q1.528-1.983 1.527-5.18c0-2.132-.508-3.757-1.527-5.078"/></svg></div></div>
+    <div class="band-title">Chewable&nbsp;ED Production</div>
+    <div class="head-r">
       <div class="clock tnum" id="clock">--:--</div>
-      <div class="band-status"><span class="pulse loading" id="pulse"></span><span id="syncmsg">Loading&hellip;</span></div>
-      <div class="helios">A HeliosX company</div>
+      <div class="live load" id="live"><span class="dot"></span><span id="syncmsg">Loading&hellip;</span></div>
     </div>
   </header>
 
@@ -365,8 +365,8 @@ function skeletons(){
 }
 
 // ---------- status + clock ----------
-var pulse=document.getElementById("pulse"),syncmsg=document.getElementById("syncmsg");
-function setSync(state,msg){pulse.className="pulse "+state;syncmsg.innerHTML=msg;}
+var live=document.getElementById("live"),syncmsg=document.getElementById("syncmsg");
+function setSync(state,msg){live.className="live "+state;syncmsg.innerHTML=msg;}
 function tick(){try{document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){}}
 function timeStr(d){try{return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}catch(e){return "";}}
 
@@ -378,7 +378,7 @@ function showSetup(){
 }
 async function pull(){
   if(needsSetup()){showSetup();return;}
-  setSync("loading","Refreshing from Google Sheets&hellip;");
+  setSync("load","Refreshing from Google Sheets&hellip;");
   try{
     var bust="cachebust="+Date.now();
     function withBust(u){return u+(u.indexOf("?")>-1?"&":"?")+bust;}
@@ -387,7 +387,7 @@ async function pull(){
     var txt=await Promise.all([res[0].text(),res[1].text()]);
     renderStock(getStock(parseCSV(txt[0])));
     renderProd(getSummary(parseCSV(txt[1])));
-    setSync("live","Updated "+timeStr(new Date())+" &middot; refreshes every "+Math.round(REFRESH_MS/60000)+" min");
+    setSync("ok","Updated "+timeStr(new Date())+" &middot; refreshes every "+Math.round(REFRESH_MS/60000)+" min");
   }catch(e){
     setSync("err","Couldn’t reach the sheet — check the published CSV links are live &amp; public. Showing last data.");
   }
